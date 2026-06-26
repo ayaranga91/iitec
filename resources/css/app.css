@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-stone-50 text-slate-900 antialiased;
+    }
+}
+
+@layer components {
+    .container-shell {
+        @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .panel-shell {
+        @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center rounded-full bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900;
+    }
+
+    .card-panel {
+        @apply rounded-3xl border border-stone-200 bg-white shadow-sm;
+    }
+
+    .section-kicker {
+        @apply text-sm font-semibold uppercase tracking-[0.3em] text-orange-600;
+    }
+
+    .admin-nav-link {
+        @apply flex items-center rounded-2xl px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-950;
+    }
+
+    .admin-nav-link-active {
+        @apply bg-slate-950 text-white hover:bg-slate-900 hover:text-white;
+    }
+
+    .customer-nav-link {
+        @apply flex items-center rounded-2xl px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-orange-50 hover:text-orange-700;
+    }
+
+    .customer-nav-link-active {
+        @apply bg-orange-600 text-white hover:bg-orange-600 hover:text-white;
+    }
+}

@@ -1,0 +1,59 @@
+<nav class="space-y-2">
+    <a href="{{ route('admin.dashboard') }}" class="admin-nav-link {{ request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') ? 'admin-nav-link-active' : '' }}">Dashboard</a>
+
+    @can('gestionar productos')
+        <a href="{{ route('admin.products.index') }}" class="admin-nav-link {{ request()->routeIs('admin.products.*') ? 'admin-nav-link-active' : '' }}">Productos</a>
+    @endcan
+
+    @can('gestionar categorias')
+        <a href="{{ route('admin.categories.index') }}" class="admin-nav-link {{ request()->routeIs('admin.categories.*') ? 'admin-nav-link-active' : '' }}">Categorias</a>
+    @endcan
+
+    @can('gestionar marcas')
+        <a href="{{ route('admin.brands.index') }}" class="admin-nav-link {{ request()->routeIs('admin.brands.*') ? 'admin-nav-link-active' : '' }}">Marcas</a>
+    @endcan
+
+    @can('gestionar inventario')
+        <a href="{{ route('admin.inventory.index') }}" class="admin-nav-link {{ request()->routeIs('admin.inventory.*') ? 'admin-nav-link-active' : '' }}">Inventario</a>
+    @endcan
+
+    @can('gestionar pedidos')
+        <a href="{{ route('admin.orders.index') }}" class="admin-nav-link {{ request()->routeIs('admin.orders.*') ? 'admin-nav-link-active' : '' }}">Pedidos</a>
+        <a href="{{ route('admin.coupons.index') }}" class="admin-nav-link {{ request()->routeIs('admin.coupons.*') ? 'admin-nav-link-active' : '' }}">Cupones</a>
+    @endcan
+
+    @canany(['gestionar pedidos', 'gestionar pagos'])
+        <a href="{{ route('admin.payments.index') }}" class="admin-nav-link {{ request()->routeIs('admin.payments.*') ? 'admin-nav-link-active' : '' }}">Pagos</a>
+    @endcanany
+
+    @can('gestionar clientes')
+        <a href="{{ route('admin.customers.index') }}" class="admin-nav-link {{ request()->routeIs('admin.customers.*') ? 'admin-nav-link-active' : '' }}">Clientes</a>
+    @endcan
+
+    @can('gestionar banners')
+        <a href="{{ route('admin.banners.index') }}" class="admin-nav-link {{ request()->routeIs('admin.banners.*') ? 'admin-nav-link-active' : '' }}">Banners</a>
+    @endcan
+
+    @can('gestionar blog')
+        <a href="{{ route('admin.blog.index') }}" class="admin-nav-link {{ request()->routeIs('admin.blog.*') ? 'admin-nav-link-active' : '' }}">Blog</a>
+    @endcan
+
+    @can('gestionar seo')
+        <a href="{{ route('admin.seo.index') }}" class="admin-nav-link {{ request()->routeIs('admin.seo.*') ? 'admin-nav-link-active' : '' }}">SEO</a>
+    @endcan
+
+    @can('gestionar configuracion')
+        <a href="{{ route('admin.settings.index') }}" class="admin-nav-link {{ request()->routeIs('admin.settings.*') ? 'admin-nav-link-active' : '' }}">Configuracion</a>
+        @if (auth()->user()?->hasAnyRole(['super_admin', 'admin']))
+            <a href="{{ route('admin.payment-settings.edit') }}" class="admin-nav-link {{ request()->routeIs('admin.payment-settings.*') ? 'admin-nav-link-active' : '' }}">Config. de pagos</a>
+        @endif
+    @endcan
+
+    @role('super_admin')
+        <a href="{{ route('admin.users.index') }}" class="admin-nav-link {{ request()->routeIs('admin.users.*') ? 'admin-nav-link-active' : '' }}">Usuarios y roles</a>
+    @endrole
+
+    @if (auth()->user()?->hasAnyRole(['super_admin', 'admin']))
+        <a href="{{ route('admin.queues.index') }}" class="admin-nav-link {{ request()->routeIs('admin.queues.*') ? 'admin-nav-link-active' : '' }}">Colas</a>
+    @endif
+</nav>
