@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BlogArticle;
+use App\Models\BlogCategory;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SeoPage;
 
 class SeoService
 {
@@ -123,16 +126,71 @@ class SeoService
         );
     }
 
-    public function forBlogPost(string $title, string $slug): array
+    public function forBlogCategory(BlogCategory $category): array
     {
         return $this->make(
-            title: $title.' | '.config('app.name'),
-            description: 'Articulo optimizado para responder preguntas y fortalecer la autoridad tematica de IITEC.',
-            type: 'article',
+            title: $category->meta_title ?: $category->name.' | '.config('app.name'),
+            description: $category->meta_description ?: ($category->description ?: 'Categoria editorial del blog de IITEC.'),
+            canonical: $category->canonical_url ?: route('blog.category', $category),
+            image: $category->og_image ? asset('storage/'.$category->og_image) : null,
             breadcrumbs: [
                 ['label' => 'Inicio', 'url' => route('home')],
                 ['label' => 'Blog', 'url' => route('blog.index')],
-                ['label' => $title, 'url' => route('blog.show', $slug)],
+                ['label' => $category->name, 'url' => route('blog.category', $category)],
+            ]
+        );
+    }
+
+    public function forBlogArticle(BlogArticle $article): array
+    {
+        $canonical = $article->canonical_url ?: route('blog.show', $article->slug);
+
+        return $this->make(
+            title: $article->meta_title ?: $article->title.' | '.config('app.name'),
+            description: $article->meta_description ?: ($article->excerpt ?: 'Articulo optimizado para responder preguntas y fortalecer la autoridad tematica de IITEC.'),
+            type: 'article',
+            canonical: $canonical,
+            image: $article->og_image ? asset('storage/'.$article->og_image) : ($article->main_image ? asset('storage/'.$article->main_image) : null),
+            breadcrumbs: [
+                ['label' => 'Inicio', 'url' => route('home')],
+                ['label' => 'Blog', 'url' => route('blog.index')],
+                ...($article->category ? [['label' => $article->category->name, 'url' => route('blog.category', $article->category)]] : []),
+                ['label' => $article->title, 'url' => $canonical],
+            ],
+            schema: [
+                '@context' => 'https://schema.org',
+                '@type' => $article->schema_type,
+                'headline' => $article->title,
+                'description' => $article->excerpt ?: $article->meta_description,
+                'datePublished' => optional($article->published_at)->toIso8601String(),
+                'dateModified' => optional($article->updated_at)->toIso8601String(),
+                'image' => $article->main_image ? [asset('storage/'.$article->main_image)] : [],
+                'author' => [
+                    '@type' => 'Person',
+                    'name' => $article->author?->name ?: config('app.name'),
+                ],
+                'publisher' => [
+                    '@type' => 'Organization',
+                    'name' => $this->generalSettings->publicData()['trade_name'] ?? config('app.name'),
+                ],
+                'mainEntityOfPage' => $canonical,
+            ],
+            robots: $article->status === BlogArticle::STATUS_PUBLISHED ? 'index,follow' : 'noindex,nofollow',
+        );
+    }
+
+    public function forSeoPage(SeoPage $page, string $fallbackTitle, string $fallbackDescription, array $faqs = []): array
+    {
+        return $this->make(
+            title: $page->meta_title ?: $fallbackTitle.' | '.config('app.name'),
+            description: $page->meta_description ?: $fallbackDescription,
+            canonical: $page->canonical_url ?: url()->current(),
+            image: $page->og_image ? asset('storage/'.$page->og_image) : null,
+            faqs: $faqs,
+            robots: $page->is_active ? 'index,follow' : 'noindex,nofollow',
+            breadcrumbs: [
+                ['label' => 'Inicio', 'url' => route('home')],
+                ['label' => $fallbackTitle, 'url' => url()->current()],
             ]
         );
     }
@@ -167,7 +225,8 @@ class SeoService
         ?string $image = null,
         array $breadcrumbs = [],
         array $faqs = [],
-        string $robots = 'index,follow'
+        string $robots = 'index,follow',
+        ?array $schema = null,
     ): array {
         $company = $this->generalSettings->publicData();
         $organization = $this->generalSettings->organizationSchema();
@@ -182,6 +241,7 @@ class SeoService
             'breadcrumbs' => $breadcrumbs,
             'faqs' => $faqs,
             'organization' => $organization,
+            'schema' => $schema,
         ];
     }
 }

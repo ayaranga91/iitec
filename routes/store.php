@@ -23,6 +23,7 @@ Route::get('/marcas', [BrandController::class, 'index'])->name('brands.index');
 Route::get('/ofertas', [OfferController::class, 'index'])->name('offers.index');
 Route::get('/buscar', [SearchController::class, 'index'])->name('search.index');
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/categoria/{blogCategory:slug}', [BlogController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/contacto', [PageController::class, 'contact'])->name('pages.contact');
 Route::get('/nosotros', [PageController::class, 'about'])->name('pages.about');

@@ -83,6 +83,11 @@
                 @json($faqSchema, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)
             </script>
         @endif
+        @if (! empty($seo['schema']))
+            <script type="application/ld+json">
+                @json($seo['schema'], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE)
+            </script>
+        @endif
     </head>
     <body>
         <div class="relative overflow-hidden">

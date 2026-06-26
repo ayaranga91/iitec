@@ -246,6 +246,47 @@ La estrategia SEO se apoya en estructura, metadatos y entidades comprensibles:
 - `robots.txt` ya presente
 - estructura de contenido por intencion de busqueda
 
+### Estructura SEO y blog
+
+La plataforma ya queda preparada para que el contenido SEO se cargue desde admin sin depender de textos hardcodeados.
+
+#### Blog
+
+- `blog_categories`: taxonomias editoriales publicas
+- `blog_articles`: articulos con `draft/published`, fecha de publicacion, autor y metadata SEO
+- rutas publicas:
+- `/blog`
+- `/blog/{slug}`
+- `/blog/categoria/{slug}`
+- sitemap incluye solo categorias activas y articulos publicados
+- los borradores quedan fuera de indexacion y fuera del sitemap
+- los articulos soportan `Article`, `BlogPosting` y `FAQPage` como `schema_type`
+
+#### FAQ
+
+- `faqs`: preguntas frecuentes reutilizables por categoria logica
+- las FAQs activas pueden inyectarse en paginas publicas y generar `FAQPage`
+- la estructura se administra desde `/admin/seo/faqs`
+
+#### Paginas SEO
+
+- `seo_pages`: paginas administrables como `nosotros`, `contacto`, `politica-de-privacidad`, `terminos-y-condiciones`, `envios`, `garantia` y `devoluciones`
+- cada pagina soporta:
+- contenido
+- estado
+- meta title
+- meta description
+- canonical
+- og image
+
+#### Servicios
+
+- `BlogService`: consulta de articulos y categorias publicadas
+- `FaqService`: preguntas frecuentes activas por categoria
+- `SeoPageService`: resolucion de paginas SEO administrables y defaults
+- `SeoService`: metadatos, canonicals, Open Graph, Twitter Cards, breadcrumbs y JSON-LD
+- `SitemapService`: URLs publicas del catalogo, blog y paginas SEO
+
 ## Estrategia IA
 
 La preparacion para IA no se limita a agregar JSON-LD. Se apoya en varios frentes:

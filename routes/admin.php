@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\BlogArticleController;
+use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardExportController;
+use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryMovementController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\Admin\PaymentProofController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\QueueJobController;
+use App\Http\Controllers\Admin\SeoPageController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,11 +88,25 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     });
 
     Route::middleware('permission:gestionar blog')->group(function () {
-        Route::get('/blog', [ModuleController::class, 'blog'])->name('admin.blog.index');
+        Route::resource('/blog/categorias', BlogCategoryController::class)
+            ->except('show')
+            ->names('admin.blog-categories')
+            ->parameters(['categorias' => 'blogCategory']);
+        Route::resource('/blog', BlogArticleController::class)
+            ->except('show')
+            ->names('admin.blog')
+            ->parameters(['blog' => 'article']);
     });
 
     Route::middleware('permission:gestionar seo')->group(function () {
-        Route::get('/seo', [ModuleController::class, 'seo'])->name('admin.seo.index');
+        Route::resource('/seo/faqs', FaqController::class)
+            ->except('show')
+            ->names('admin.faqs');
+        Route::resource('/seo/paginas', SeoPageController::class)
+            ->except('show')
+            ->names('admin.seo-pages')
+            ->parameters(['paginas' => 'seoPage']);
+        Route::get('/seo', [SeoPageController::class, 'index'])->name('admin.seo.index');
     });
 
     Route::middleware('permission:gestionar configuracion')->group(function () {

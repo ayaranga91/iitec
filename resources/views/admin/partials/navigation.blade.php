@@ -36,10 +36,12 @@
 
     @can('gestionar blog')
         <a href="{{ route('admin.blog.index') }}" class="admin-nav-link {{ request()->routeIs('admin.blog.*') ? 'admin-nav-link-active' : '' }}">Blog</a>
+        <a href="{{ route('admin.blog-categories.index') }}" class="admin-nav-link {{ request()->routeIs('admin.blog-categories.*') ? 'admin-nav-link-active' : '' }}">Cat. blog</a>
     @endcan
 
     @can('gestionar seo')
         <a href="{{ route('admin.seo.index') }}" class="admin-nav-link {{ request()->routeIs('admin.seo.*') ? 'admin-nav-link-active' : '' }}">SEO</a>
+        <a href="{{ route('admin.faqs.index') }}" class="admin-nav-link {{ request()->routeIs('admin.faqs.*') ? 'admin-nav-link-active' : '' }}">FAQ</a>
     @endcan
 
     @can('gestionar configuracion')
