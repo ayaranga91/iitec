@@ -12,13 +12,31 @@
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     @endpush
 
+    @php
+        $comparisonStyles = [
+            'up' => 'bg-emerald-100 text-emerald-700',
+            'down' => 'bg-rose-100 text-rose-700',
+            'same' => 'bg-slate-200 text-slate-700',
+        ];
+    @endphp
+
     <div class="panel-shell space-y-6">
         <section class="card-panel p-6">
             <div class="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-                <div>
-                    <p class="section-kicker">Filtro activo</p>
-                    <h2 class="mt-2 text-2xl font-black text-slate-950">{{ $filters['label'] }}</h2>
-                    <p class="mt-2 text-sm text-slate-500">Desde {{ \Carbon\CarbonImmutable::parse($filters['date_from'])->format('d/m/Y') }} hasta {{ \Carbon\CarbonImmutable::parse($filters['date_to'])->format('d/m/Y') }}</p>
+                <div class="space-y-3">
+                    <div>
+                        <p class="section-kicker">Filtro activo</p>
+                        <h2 class="mt-2 text-2xl font-black text-slate-950">{{ $filters['label'] }}</h2>
+                        <p class="mt-2 text-sm text-slate-500">Desde {{ \Carbon\CarbonImmutable::parse($filters['date_from'])->format('d/m/Y') }} hasta {{ \Carbon\CarbonImmutable::parse($filters['date_to'])->format('d/m/Y') }}</p>
+                        <p class="mt-1 text-xs uppercase tracking-[0.28em] text-slate-400">Comparado con {{ $filters['previous_label'] }}</p>
+                    </div>
+
+                    @if (! empty($exportRoutes))
+                        <div class="flex flex-wrap gap-3">
+                            <a href="{{ $exportRoutes['csv'] }}" class="btn-secondary">Exportar CSV</a>
+                            <a href="{{ $exportRoutes['pdf'] }}" class="btn-primary">Exportar PDF</a>
+                        </div>
+                    @endif
                 </div>
 
                 <form method="GET" class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -41,6 +59,15 @@
                     <div class="card-panel p-6">
                         <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $metric['accent'] }}">{{ $metric['label'] }}</span>
                         <p class="mt-4 text-3xl font-black text-slate-950">{{ $metric['value'] }}</p>
+
+                        @if (! empty($metric['comparison']))
+                            <div class="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm">
+                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $comparisonStyles[$metric['comparison']['direction']] }}">
+                                    {{ $metric['comparison']['label'] }} {{ number_format((float) $metric['comparison']['percentage'], 2) }}%
+                                </span>
+                                <span class="text-slate-500">Periodo anterior: {{ $metric['comparison']['previous'] }}</span>
+                            </div>
+                        @endif
                     </div>
                 @endif
             @endforeach

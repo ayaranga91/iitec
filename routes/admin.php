@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DashboardExportController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryMovementController;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('/dashboard', DashboardController::class)->name('admin.dashboard');
+    Route::get('/dashboard/export/csv', DashboardExportController::class)->name('admin.dashboard.export.csv');
+    Route::get('/dashboard/export/pdf', DashboardExportController::class)->name('admin.dashboard.export.pdf');
 
     Route::middleware('permission:gestionar productos')->group(function () {
         Route::patch('/productos/{product}/toggle', [ProductController::class, 'toggle'])->name('admin.products.toggle');

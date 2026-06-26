@@ -91,6 +91,45 @@ La visibilidad se ajusta por rol:
 - `almacen`: stock bajo y movimientos
 - `marketing`: insights de productos y categorias sin ingresos
 
+### Reportes ejecutivos y exportaciones
+
+El dashboard ejecutivo se extiende con una capa de analitica comparativa y exportacion documental.
+
+La comparacion contra periodo anterior se calcula en el mismo servicio del dashboard para evitar divergencias entre lo que el admin ve en pantalla y lo que exporta. Las variaciones cubren:
+
+- ventas totales
+- cantidad de pedidos
+- ticket promedio
+- pagos aprobados
+- pedidos cancelados
+- conversion de pedido pendiente a pagado
+
+Los indicadores visuales usan tres estados:
+
+- subio
+- bajo
+- igual
+
+Las exportaciones disponibles son:
+
+- CSV consolidado por secciones
+- PDF ejecutivo con tablas limpias y formato listo para compartir
+
+Ambas exportaciones reutilizan el dataset de `AdminDashboardService` y respetan filtros activos:
+
+- hoy
+- ultimos 7 dias
+- este mes
+- mes anterior
+- rango personalizado
+
+La exportacion tambien respeta permisos por rol:
+
+- `super_admin` y `admin`: exportan todo
+- `ventas`: exportan ventas, pedidos, pagos y clientes top
+- `almacen`: exporta stock bajo y movimientos
+- `marketing`: exporta productos y categorias sin montos financieros
+
 ## Estructura de rutas
 
 La aplicacion ya no concentra toda la navegacion en un unico `web.php`. El punto de entrada delega a archivos especializados:

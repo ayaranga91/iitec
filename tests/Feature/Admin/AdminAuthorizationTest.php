@@ -242,4 +242,97 @@ class AdminAuthorizationTest extends TestCase
             ->assertDontSee('Pagos por estado')
             ->assertDontSee('Clientes con mas compras');
     }
+
+    public function test_admin_dashboard_shows_period_comparison_context(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Comparado con');
+    }
+
+    public function test_admin_can_export_dashboard_csv(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $admin->assignRole('admin');
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.dashboard.export.csv', [
+                'preset' => 'today',
+            ]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $response->assertHeader('content-disposition');
+        $this->assertStringContainsString('Resumen ejecutivo', $response->streamedContent());
+    }
+
+    public function test_almacen_csv_export_is_limited_to_inventory_sections(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $warehouse = User::factory()->create(['is_admin' => true]);
+        $warehouse->assignRole('almacen');
+
+        $brand = Brand::query()->create([
+            'name' => 'Marca Stock',
+            'slug' => 'marca-stock',
+            'is_active' => true,
+        ]);
+
+        $category = Category::query()->create([
+            'name' => 'Categoria Stock',
+            'slug' => 'categoria-stock',
+            'is_active' => true,
+        ]);
+
+        Product::query()->create([
+            'category_id' => $category->id,
+            'brand_id' => $brand->id,
+            'name' => 'Producto critico',
+            'slug' => 'producto-critico',
+            'sku' => 'STK-001',
+            'price' => 50,
+            'stock' => 1,
+            'min_stock' => 2,
+            'currency' => 'PEN',
+            'is_active' => true,
+            'published_at' => now(),
+        ]);
+
+        $response = $this->actingAs($warehouse)
+            ->get(route('admin.dashboard.export.csv', [
+                'preset' => 'today',
+            ]));
+
+        $csv = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('Productos con bajo stock', $csv);
+        $this->assertStringContainsString('Ultimos movimientos de inventario', $csv);
+        $this->assertStringNotContainsString('Ventas por dia', $csv);
+    }
+
+    public function test_marketing_pdf_export_is_available(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $marketing = User::factory()->create(['is_admin' => true]);
+        $marketing->assignRole('marketing');
+
+        $response = $this->actingAs($marketing)
+            ->get(route('admin.dashboard.export.pdf', [
+                'preset' => 'today',
+            ]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+    }
 }
