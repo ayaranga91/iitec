@@ -22,7 +22,9 @@ class SearchController extends Controller
                     $builder
                         ->where('name', 'like', "%{$term}%")
                         ->orWhere('sku', 'like', "%{$term}%")
-                        ->orWhere('short_description', 'like', "%{$term}%");
+                        ->orWhere('short_description', 'like', "%{$term}%")
+                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', "%{$term}%"))
+                        ->orWhereHas('brand', fn ($brandQuery) => $brandQuery->where('name', 'like', "%{$term}%"));
                 });
             })
             ->latest()

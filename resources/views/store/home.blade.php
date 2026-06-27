@@ -1,91 +1,113 @@
 @extends('layouts.store')
 
 @section('content')
-    <section class="container-shell py-8 lg:py-10">
-        <div class="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
-            <div class="overflow-hidden rounded-[2.25rem] bg-slate-950 p-8 text-white shadow-2xl shadow-slate-900/15 lg:p-12">
-                <div class="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-                    <div>
-                        <p class="text-xs font-black uppercase tracking-[0.3em] text-orange-300">Tienda tecnologica IITEC</p>
-                        <h1 class="mt-4 text-4xl font-black leading-tight tracking-tight md:text-5xl xl:text-6xl">
-                            Equipos, conectividad y accesorios con una experiencia de compra mas clara.
-                        </h1>
-                        <p class="mt-5 max-w-2xl text-base leading-8 text-slate-300 md:text-lg">
-                            Portada comercial preparada para SEO, conversion y crecimiento. Catalogo moderno, pagos manuales, checkout profesional y contenido tecnico listo para escalar.
-                        </p>
+    <section class="w-full pt-0 pb-8 lg:pb-10">
+        <x-store-hero-banner />
+    </section>
 
-                        <div class="mt-8 flex flex-wrap gap-4">
-                            <a href="{{ route('catalog.index') }}" class="btn-primary">Explorar catalogo</a>
-                            <a href="{{ route('offers.index') }}" class="btn-secondary border-white/15 bg-white/5 text-white hover:border-white/25 hover:text-white">Ver ofertas</a>
-                        </div>
+    <x-store-benefits-bar />
 
-                        <div class="mt-10 grid gap-4 sm:grid-cols-3">
-                            <div class="store-metric">
-                                <p class="text-3xl font-black">{{ $categories->count() }}</p>
-                                <p class="mt-1 text-sm text-slate-300">Categorias activas</p>
-                            </div>
-                            <div class="store-metric">
-                                <p class="text-3xl font-black">{{ $latestProducts->count() }}</p>
-                                <p class="mt-1 text-sm text-slate-300">Productos visibles</p>
-                            </div>
-                            <div class="store-metric">
-                                <p class="text-3xl font-black">{{ $brands->count() }}</p>
-                                <p class="mt-1 text-sm text-slate-300">Marcas destacadas</p>
-                            </div>
-                        </div>
-                    </div>
+    <section class="iitec-container iitec-section">
+        <div class="grid gap-8 xl:grid-cols-[minmax(320px,30%)_minmax(0,70%)]">
+            <x-store-weekly-deal :product="$offerProducts->first() ?? $featuredProducts->first() ?? $latestProducts->first()" />
 
-                    <div class="grid gap-4">
-                        <div class="rounded-[2rem] border border-white/10 bg-white/5 p-6 backdrop-blur">
-                            <p class="text-xs font-black uppercase tracking-[0.28em] text-orange-200">Soluciones</p>
-                            <h2 class="mt-3 text-2xl font-black">Infraestructura, computo, energia y soporte comercial digital.</h2>
-                            <p class="mt-3 text-sm leading-7 text-slate-300">Diseño original para IITEC con foco en rapidez, orden visual y facilidad de exploracion.</p>
-                        </div>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <x-promo-banner
-                                eyebrow="Atencion"
-                                title="Compra asistida"
-                                description="Canales claros para ventas, soporte y seguimiento."
-                                href="{{ route('pages.contact') }}"
-                                cta="Hablar con IITEC"
-                                compact="true"
-                            />
-                            <x-promo-banner
-                                eyebrow="Contenido"
-                                title="Blog SEO"
-                                description="Base editorial para guias, FAQs y comparativas."
-                                href="{{ route('blog.index') }}"
-                                cta="Ir al blog"
-                                tone="warm"
-                                compact="true"
-                            />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid gap-6">
-                <x-promo-banner
-                    eyebrow="Lanzamiento"
-                    title="Catalogo pensado para equipos y soluciones de alto valor"
-                    description="Categorias ordenadas, fichas de producto claras y contenido preparado para SEO e IA."
-                    href="{{ route('catalog.index') }}"
-                    cta="Comprar ahora"
-                    tone="warm"
-                />
-                <x-promo-banner
-                    eyebrow="Confianza"
-                    title="Checkout, pagos manuales e historial del cliente ya integrados"
-                    description="La capa visual cambia, pero la operacion actual se mantiene intacta."
-                    href="{{ route('checkout.index') }}"
-                    cta="Ver flujo"
-                    tone="light"
-                />
-            </div>
+            <x-store-product-tabs
+                :latest-products="$latestProducts"
+                :offer-products="$offerProducts"
+                :featured-products="$featuredProducts"
+            />
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <x-store-top-categories :categories="$categories" />
+
+    <x-store-category-showcase
+        :category="$categories->first()?->name ?? 'Audio'"
+        :products="$featuredProducts->take(4)->values()"
+        banner-title="Experiencias conectadas para tu espacio"
+        banner-text="Seccion reutilizable para impulsar una categoria con productos visibles, banner administrable y llamado comercial claro."
+        banner-cta="Explorar categoria"
+        :banner-href="route('catalog.index')"
+    />
+
+    <x-store-best-sellers
+        title="Productos mas vendidos"
+        :tabs="[
+            ['key' => 'top', 'label' => 'Mas vendidos', 'products' => $featuredProducts],
+            ['key' => 'audio', 'label' => 'Audio', 'products' => $offerProducts],
+            ['key' => 'laptops', 'label' => 'Laptops', 'products' => $latestProducts],
+            ['key' => 'camaras', 'label' => 'Camaras', 'products' => $latestProducts],
+        ]"
+        :products="$featuredProducts"
+    />
+
+    <x-store-promotional-banners
+        :left-banner="[
+            'title' => 'Tecnologia para impulsar tu productividad',
+            'subtitle' => 'Renueva tu oficina con equipos seleccionados y ofertas especiales.',
+            'button' => 'Explorar coleccion',
+            'url' => route('catalog.index'),
+        ]"
+        :right-banner="[
+            'title' => 'Power Bank 10000 mAh',
+            'subtitle' => 'Desde S/ 89.90',
+            'button' => 'Comprar ahora',
+            'url' => route('catalog.index'),
+        ]"
+    />
+
+    <x-store-category-carousel
+        title="Video, Camaras y Fotografia"
+        :products="$latestProducts"
+    />
+
+    <x-store-product-tabs-showcase
+        title="Hot New Arrivals"
+        :tabs="[
+            ['key' => 'top', 'label' => 'Top 20', 'products' => $latestProducts],
+            ['key' => 'audio', 'label' => 'Audio & Video', 'products' => $offerProducts],
+            ['key' => 'laptops', 'label' => 'Laptops', 'products' => $featuredProducts],
+            ['key' => 'camaras', 'label' => 'Video Camaras', 'products' => $latestProducts],
+        ]"
+        :products="$latestProducts"
+    />
+
+    <x-store-wide-promo-banner
+        title="Tecnologia portatil para cada dia"
+        subtitle="Equipos y accesorios pensados para trabajo, estudio y entretenimiento."
+        button-text="Explorar ahora"
+        :button-url="route('catalog.index')"
+    />
+
+    <x-store-dual-product-showcase
+        :sections="[
+            [
+                'title' => 'CES 2027 Arrivals',
+                'tabs' => [
+                    ['key' => 'top20', 'label' => 'Top 20', 'products' => $latestProducts],
+                    ['key' => 'audio-video', 'label' => 'Audio & Video', 'products' => $offerProducts],
+                    ['key' => 'laptops-computers', 'label' => 'Laptops & Computers', 'products' => $featuredProducts],
+                    ['key' => 'video-cameras', 'label' => 'Video Cameras', 'products' => $latestProducts],
+                ],
+            ],
+            [
+                'title' => 'Virtual Reality Headsets',
+                'tabs' => [
+                    ['key' => 'best-choice', 'label' => 'Best Choice', 'products' => $featuredProducts],
+                    ['key' => 'cardboards', 'label' => 'Cardboards', 'products' => $offerProducts],
+                    ['key' => 'android', 'label' => 'For Android', 'products' => $latestProducts],
+                    ['key' => 'ios', 'label' => 'For iOS', 'products' => $featuredProducts],
+                ],
+            ],
+        ]"
+        :banners="[
+            ['eyebrow' => 'Best Gift Idea', 'title' => 'Mini Two Wheel', 'text' => 'Self Balancing Scooter', 'cta' => 'S/ 339.99', 'url' => route('catalog.index')],
+            ['eyebrow' => 'Oferta especial', 'title' => '20% Off Tech', 'text' => 'Laptops, tablets y accesorios', 'cta' => 'Ver ofertas', 'url' => route('offers.index')],
+            ['eyebrow' => 'New Arrivals', 'title' => 'Nuevos accesorios', 'text' => 'Tecnologia para tu dia a dia', 'cta' => 'Ver todo', 'url' => route('catalog.index')],
+        ]"
+    />
+
+    <section class="container-shell iitec-section">
         <x-section-title
             kicker="Categorias destacadas"
             title="Atajos rapidos a las lineas principales de la tienda"
@@ -105,7 +127,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <x-section-title
             kicker="Productos destacados"
             title="Selecciones visibles con estilo de e-commerce tecnologico"
@@ -121,7 +143,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <div class="grid gap-6 lg:grid-cols-[0.7fr_1.3fr]">
             <x-promo-banner
                 eyebrow="Ofertas"
@@ -144,7 +166,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <x-section-title
             kicker="Marcas"
             title="Fabricantes y lineas comerciales visibles desde la home"
@@ -166,7 +188,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <x-section-title
             kicker="Productos recientes"
             title="Nuevas incorporaciones al escaparate publico"
@@ -180,7 +202,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <div class="grid gap-5 lg:grid-cols-4">
             <div class="store-surface p-6">
                 <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-700">
@@ -222,7 +244,7 @@
         </div>
     </section>
 
-    <section class="container-shell py-10">
+    <section class="container-shell iitec-section">
         <x-section-title
             kicker="Blog y noticias"
             title="Espacio editorial para guias, comparativas y contenido evergreen"

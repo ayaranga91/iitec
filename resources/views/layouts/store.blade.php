@@ -90,7 +90,7 @@
         @endif
     </head>
     <body>
-        <div class="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(251,146,60,0.10),_transparent_28%),linear-gradient(180deg,_#f8fafc,_#f1f5f9_65%,_#ffffff)]">
+        <div class="relative min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top,_rgba(251,146,60,0.10),_transparent_28%),linear-gradient(180deg,_#f8fafc,_#f1f5f9_65%,_#ffffff)]">
             <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(15,23,42,0.10),_transparent_25%)]"></div>
             <x-store-header />
 

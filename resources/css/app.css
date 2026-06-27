@@ -53,6 +53,32 @@
         @apply inline-flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-orange-200 hover:text-orange-600;
     }
 
+    .store-header-action {
+        @apply inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-2xl px-3 text-[13px] font-medium leading-none text-slate-700 transition hover:bg-slate-50 hover:text-sky-600;
+    }
+
+    .store-header-mini-link {
+        @apply inline-flex items-center gap-2 whitespace-nowrap rounded-2xl px-2 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 hover:text-sky-600 xl:text-[14px];
+    }
+
+    .store-offcanvas-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .store-offcanvas-scroll::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .store-offcanvas-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .store-offcanvas-scroll::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+    }
+
     .store-input {
         @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-orange-300 focus:ring-orange-200;
     }
@@ -67,6 +93,99 @@
 
     .store-metric {
         @apply rounded-[1.75rem] border border-white/10 bg-white/5 p-5 backdrop-blur;
+    }
+
+    .store-hero-arrow {
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-white hover:text-slate-950;
+    }
+
+    .store-hero-nav {
+        @apply absolute top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-slate-950/25 text-white shadow-sm backdrop-blur transition hover:bg-slate-950/45 lg:h-11 lg:w-11;
+    }
+
+    .iitec-container {
+        @apply mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8;
+    }
+
+    .iitec-section {
+        @apply py-8 lg:py-10;
+    }
+
+    .iitec-section-title {
+        @apply text-xl font-black tracking-tight text-slate-950 sm:text-2xl lg:text-[2rem];
+    }
+
+    .iitec-card {
+        @apply rounded-[1.75rem] border border-slate-200 bg-white shadow-sm;
+    }
+
+    .iitec-product-card {
+        @apply relative flex h-full flex-col border border-slate-200 bg-white p-4 transition hover:z-10 hover:shadow-lg;
+    }
+
+    .iitec-product-lite {
+        @apply relative flex h-full flex-col bg-white p-4 transition;
+    }
+
+    .iitec-product-lite-divider {
+        @apply border-r border-slate-200;
+    }
+
+    .iitec-tab-trigger {
+        @apply relative pb-2 text-sm font-medium text-slate-400 transition hover:text-slate-700 sm:text-base;
+    }
+
+    .iitec-tab-trigger-active {
+        @apply text-slate-950;
+    }
+
+    .iitec-tab-line {
+        @apply pointer-events-none absolute inset-x-0 -bottom-4 h-0.5 bg-sky-600 opacity-0 transition;
+    }
+
+    .iitec-tab-line-active {
+        @apply opacity-100;
+    }
+
+    .iitec-btn-primary {
+        @apply inline-flex items-center justify-center rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700;
+    }
+
+    .iitec-btn-outline {
+        @apply inline-flex items-center justify-center rounded-full border-2 border-sky-600 px-4 py-2 text-sm font-semibold text-sky-600 transition hover:bg-sky-600 hover:text-white;
+    }
+
+    .iitec-price {
+        @apply text-lg font-black tracking-tight text-sky-600;
+    }
+
+    .iitec-old-price {
+        @apply text-sm text-slate-400 line-through;
+    }
+
+    .iitec-badge-sale {
+        @apply rounded-md bg-lime-500 px-2.5 py-1 text-xs font-black text-white;
+    }
+
+    .iitec-muted {
+        @apply text-sm leading-6 text-slate-500;
+    }
+
+    .iitec-icon-wrap {
+        @apply flex items-center justify-center rounded-2xl bg-sky-50 text-sky-600;
+    }
+
+    .iitec-promo-strip {
+        @apply w-full bg-sky-600 py-3 text-white;
+    }
+
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
     }
 
     .admin-nav-link {
