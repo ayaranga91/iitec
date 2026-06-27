@@ -1,18 +1,20 @@
 @extends('layouts.store')
 
 @section('content')
-    <section class="container-shell py-16">
-        <div class="card-panel p-8">
-            <p class="text-sm font-semibold uppercase tracking-[0.35em] text-orange-600">Pedido confirmado</p>
-            <h1 class="mt-3 text-4xl font-black text-slate-950">Gracias por tu compra</h1>
-            <p class="mt-4 max-w-3xl text-lg leading-8 text-slate-600">Tu pedido <span class="font-semibold text-slate-900">{{ $order->number }}</span> fue registrado con estado <span class="font-semibold text-slate-900">{{ $order->status_label }}</span>.</p>
-            <div class="mt-4 flex flex-wrap gap-3">
+    <section class="container-shell py-10">
+        <div class="store-surface p-8 lg:p-10">
+            <p class="section-kicker">Pedido confirmado</p>
+            <h1 class="mt-2 text-4xl font-black tracking-tight text-slate-950 md:text-5xl">Gracias por tu compra</h1>
+            <p class="mt-4 max-w-3xl text-base leading-8 text-slate-600 md:text-lg">
+                Tu pedido <span class="font-semibold text-slate-900">{{ $order->number }}</span> fue registrado con estado <span class="font-semibold text-slate-900">{{ $order->status_label }}</span>.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-3">
                 <x-order-status-badge :status="$order->status" />
                 <x-payment-status-badge :status="$order->payment_status" />
             </div>
 
             <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_0.8fr]">
-                <div class="rounded-3xl border border-stone-200 p-6">
+                <div class="rounded-[1.75rem] border border-slate-200 p-6">
                     <h2 class="text-xl font-black text-slate-950">Resumen</h2>
                     <div class="mt-5 space-y-4">
                         @foreach ($order->items as $item)
@@ -27,7 +29,7 @@
                     </div>
                 </div>
 
-                <div class="rounded-3xl border border-stone-200 p-6">
+                <div class="rounded-[1.75rem] border border-slate-200 p-6">
                     <h2 class="text-xl font-black text-slate-950">Totales</h2>
                     <div class="mt-5 space-y-3 text-sm text-slate-600">
                         <div class="flex items-center justify-between">
@@ -40,7 +42,7 @@
                         </div>
                         <div class="flex items-center justify-between">
                             <span>Total</span>
-                            <span class="font-black text-orange-700">S/ {{ number_format((float) $order->total, 2) }}</span>
+                            <span class="text-2xl font-black text-slate-950">S/ {{ number_format((float) $order->total, 2) }}</span>
                         </div>
                     </div>
 

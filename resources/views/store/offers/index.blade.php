@@ -1,27 +1,32 @@
 @extends('layouts.store')
 
 @section('content')
-    <section class="container-shell py-16">
-        <p class="section-kicker">Ofertas</p>
-        <h1 class="mt-2 text-4xl font-black text-slate-950">Promociones listas para conversion</h1>
-        <p class="mt-4 max-w-3xl text-lg leading-8 text-slate-600">Landing transaccional preparada para campañas, cupones y captacion de demanda comercial.</p>
+    <section class="container-shell py-10">
+        <div class="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
+            <x-promo-banner
+                eyebrow="Ofertas"
+                title="Promociones activas listas para empujar conversion"
+                description="Espacio visual para campañas, descuentos y decisiones rapidas de compra."
+                href="{{ route('catalog.index') }}"
+                cta="Ir al catalogo"
+                tone="dark"
+            />
+            <div class="store-surface p-8">
+                <p class="section-kicker">Ahorro visible</p>
+                <h1 class="mt-2 text-4xl font-black tracking-tight text-slate-950 md:text-5xl">Seleccion de productos con precio especial</h1>
+                <p class="mt-4 max-w-3xl text-base leading-8 text-slate-600 md:text-lg">La tienda conserva su flujo actual y ahora suma una presentacion mas comercial para destacar descuentos y oportunidades.</p>
+            </div>
+        </div>
     </section>
 
     <section class="container-shell pb-20">
         <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             @forelse ($products as $product)
-                <article class="card-panel p-6">
-                    <h2 class="text-xl font-bold text-slate-900">{{ $product->name }}</h2>
-                    <p class="mt-3 text-sm leading-7 text-slate-600">{{ $product->short_description ?: 'Oferta activa preparada para SEO comercial.' }}</p>
-                    <div class="mt-6 flex items-end gap-3">
-                        <span class="text-2xl font-black text-orange-700">S/ {{ number_format($product->current_price, 2) }}</span>
-                        @if ($product->original_price)
-                            <span class="text-sm text-slate-400 line-through">S/ {{ number_format($product->original_price, 2) }}</span>
-                        @endif
-                    </div>
-                </article>
+                <x-product-card :product="$product" />
             @empty
-                <div class="card-panel p-6 text-slate-600 md:col-span-2 xl:col-span-4">Todavia no hay ofertas configuradas.</div>
+                <div class="store-surface p-8 text-slate-600 md:col-span-2 xl:col-span-4">
+                    Todavia no hay ofertas configuradas.
+                </div>
             @endforelse
         </div>
 
