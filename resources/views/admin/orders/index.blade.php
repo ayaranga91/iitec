@@ -10,12 +10,18 @@
 
     <div class="panel-shell space-y-6">
         <div class="card-panel p-6">
-            <form method="GET" class="grid gap-4 md:grid-cols-4">
+            <form method="GET" class="grid gap-4 md:grid-cols-5">
                 <input type="search" name="customer" value="{{ $filters['customer'] ?? '' }}" placeholder="Cliente, correo o numero" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
                 <select name="status" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
                     <option value="">Todos los estados</option>
                     @foreach ($statuses as $status)
                         <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>
+                    @endforeach
+                </select>
+                <select name="tipo_comprobante" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                    <option value="">Todos los comprobantes</option>
+                    @foreach ($receiptTypes as $receiptType)
+                        <option value="{{ $receiptType }}" @selected(($filters['tipo_comprobante'] ?? '') === $receiptType)>{{ ucfirst($receiptType) }}</option>
                     @endforeach
                 </select>
                 <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
@@ -50,6 +56,9 @@
                                 <td class="px-6 py-4">
                                     <p class="font-semibold text-slate-900">{{ $order->customer_name }}</p>
                                     <p class="mt-1 text-xs text-slate-500">{{ $order->customer_email }}</p>
+                                    @if ($order->tipo_comprobante)
+                                        <p class="mt-1 text-xs text-slate-500">{{ ucfirst($order->tipo_comprobante) }} - {{ $order->numero_documento }}</p>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="flex flex-col gap-2">

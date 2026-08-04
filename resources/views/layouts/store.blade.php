@@ -117,6 +117,8 @@
             </main>
 
             <x-store-footer />
+            <x-store-compare-bar />
+            <x-store-auth-modal />
         </div>
     </body>
 </html>

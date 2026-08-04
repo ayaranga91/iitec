@@ -9,6 +9,7 @@ use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Services\PaymentSettingsService;
 use App\Services\SeoService;
+use App\Services\ShippingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,8 @@ class CheckoutController extends Controller
         Request $request,
         CartService $cartService,
         SeoService $seoService,
-        PaymentSettingsService $paymentSettings
+        PaymentSettingsService $paymentSettings,
+        ShippingService $shippingService,
     ): View
     {
         $cart = $cartService->currentWithItems();
@@ -28,6 +30,25 @@ class CheckoutController extends Controller
         $customer = $user?->customer;
         $methods = $paymentSettings->methodDefinitions();
         $activeMethods = collect($methods)->filter(fn (array $method) => $method['active']);
+        $shippingMethods = $shippingService->activeMethods();
+        $selectedShippingMethod = $shippingMethods->isNotEmpty()
+            ? $shippingService->resolveCheckoutMethod(
+                shippingMethodId: old('shipping_method_id') ? (int) old('shipping_method_id') : null,
+                legacyDeliveryMethod: (string) old('delivery_method', 'delivery'),
+            )
+            : null;
+        $shippingQuote = $selectedShippingMethod
+            ? $shippingService->quote($cart, $selectedShippingMethod, [
+                'department' => old('department', ''),
+                'province' => old('province', ''),
+                'district' => old('district', ''),
+            ])
+            : [
+                'method' => null,
+                'zone' => null,
+                'shipping_cost' => 0,
+                'delivery_estimate' => null,
+            ];
         $defaultPaymentMethod = old('payment_method');
 
         if (! $defaultPaymentMethod || ! $activeMethods->has($defaultPaymentMethod)) {
@@ -37,6 +58,9 @@ class CheckoutController extends Controller
         return view('store.checkout.index', [
             'cart' => $cart,
             'paymentMethods' => $activeMethods->all(),
+            'shippingMethods' => $shippingMethods,
+            'shippingZones' => $shippingService->activeZones(),
+            'shippingQuote' => $shippingQuote,
             'seo' => $seoService->make(
                 title: 'Checkout | '.config('app.name'),
                 description: 'Confirma tus datos, metodo de entrega y pago para finalizar la compra.',
@@ -50,6 +74,12 @@ class CheckoutController extends Controller
             'checkoutData' => [
                 'first_name' => old('first_name', $customer?->first_name ?? explode(' ', $user?->name ?? '')[0] ?? ''),
                 'last_name' => old('last_name', $customer?->last_name ?? trim(collect(explode(' ', $user?->name ?? ''))->slice(1)->implode(' '))),
+                'tipo_comprobante' => old('tipo_comprobante', 'boleta'),
+                'tipo_documento' => old('tipo_documento', $customer?->document_type),
+                'numero_documento' => old('numero_documento', $customer?->document_number),
+                'razon_social' => old('razon_social', ''),
+                'nombre_comercial' => old('nombre_comercial', ''),
+                'direccion_fiscal' => old('direccion_fiscal', ''),
                 'document_type' => old('document_type', $customer?->document_type),
                 'document_number' => old('document_number', $customer?->document_number),
                 'phone' => old('phone', $customer?->phone),
@@ -59,10 +89,11 @@ class CheckoutController extends Controller
                 'district' => old('district', ''),
                 'address_line_1' => old('address_line_1', ''),
                 'reference' => old('reference', ''),
-                'delivery_method' => old('delivery_method', 'delivery'),
+                'delivery_method' => old('delivery_method', $selectedShippingMethod?->type === 'pickup' ? 'recojo_tienda' : 'delivery'),
+                'shipping_method_id' => old('shipping_method_id', $selectedShippingMethod?->id),
                 'payment_method' => $defaultPaymentMethod,
                 'notes' => old('notes', ''),
-                'amount' => old('amount', number_format($cart->total, 2, '.', '')),
+                'amount' => old('amount', number_format($cart->total + (float) $shippingQuote['shipping_cost'], 2, '.', '')),
                 'operation_number' => old('operation_number', ''),
                 'customer_note' => old('customer_note', ''),
             ],

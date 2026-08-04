@@ -22,7 +22,35 @@
         ['label' => 'Seguridad', 'icon' => 'shield', 'children' => []],
     ];
 
-    $menuItems = collect($items)->isNotEmpty() ? $items : $defaultItems;
+    $menuItems = collect($items)->isNotEmpty()
+        ? collect($items)->map(function ($item) {
+            if ($item instanceof \App\Models\Category) {
+                return [
+                    'label' => $item->name,
+                    'url' => route('categories.show', $item),
+                    'icon' => 'grid',
+                    'icon_svg' => $item->icon_svg,
+                    'color' => $item->color,
+                    'children' => $item->children
+                        ->where('is_active', true)
+                        ->where('show_in_menu', true)
+                        ->sortBy([
+                            ['menu_order', 'asc'],
+                            ['sort_order', 'asc'],
+                            ['name', 'asc'],
+                        ])
+                        ->map(fn ($child) => [
+                            'label' => $child->name,
+                            'url' => route('categories.show', $child),
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            }
+
+            return $item;
+        })->values()
+        : collect($defaultItems);
 @endphp
 
 <div
@@ -74,18 +102,18 @@
         type="button"
         x-ref="trigger"
         x-on:click="openMenu()"
-        class="inline-flex h-[4rem] w-[260px] items-center justify-between gap-4 rounded-[0.95rem] border border-slate-300 bg-white px-7 text-left text-slate-900 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300"
-        aria-label="Abrir menú de categorías"
+        class="inline-flex h-[3.25rem] w-[220px] items-center justify-between gap-3 rounded-[0.85rem] border border-slate-300 bg-white px-5 text-left text-slate-900 shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300"
+        aria-label="Abrir menu de categorias"
         x-bind:aria-expanded="open.toString()"
         aria-controls="store-offcanvas-menu"
     >
-        <span class="inline-flex items-center gap-4">
-            <svg class="h-5 w-5 text-slate-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <span class="inline-flex items-center gap-3">
+            <svg class="h-4.5 w-4.5 text-slate-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/>
             </svg>
-            <span class="text-[1.02rem] font-semibold">Todas las categorías</span>
+            <span class="text-[0.98rem] font-semibold">Categorias</span>
         </span>
-        <svg class="h-4 w-4 text-slate-500" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="m5.833 7.917 4.167 4.166 4.167-4.166" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
         </svg>
     </button>
@@ -115,7 +143,7 @@
                 class="absolute left-0 top-0 flex h-screen w-[min(360px,92vw)] flex-col bg-white shadow-2xl"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Menú de categorías"
+                aria-label="Menu de categorias"
                 tabindex="-1"
             >
                 <x-store-offcanvas-header />
@@ -127,9 +155,11 @@
                         @endforeach
                     </div>
 
-                    <div class="mt-5 px-2">
-                        <x-store-offcanvas-submenu title="La navegación por subcategorías quedará conectada aquí." />
-                    </div>
+                    @if ($menuItems->contains(fn ($item) => ! empty($item['children'])))
+                        <div class="mt-5 px-2">
+                            <x-store-offcanvas-submenu title="Las subcategorias activas se muestran dentro de cada categoria del menu." />
+                        </div>
+                    @endif
                 </div>
             </aside>
         </div>

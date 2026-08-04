@@ -8,12 +8,116 @@
             <p class="mt-4 max-w-3xl text-base leading-8 text-slate-600 md:text-lg">Confirma tus datos, selecciona entrega y elige el metodo de pago disponible. El sistema mantiene la validacion real de stock y la creacion del pedido.</p>
         </div>
 
+        @guest
+            <div class="mb-6 rounded-[1.75rem] border border-sky-200 bg-sky-50 p-5">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-900">Para finalizar tu compra, inicia sesion o crea una cuenta.</p>
+                        <p class="mt-1 text-sm text-slate-600">Puedes seguir revisando el carrito y completar tus datos, pero la confirmacion del pedido requiere una cuenta activa.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="button" x-data x-on:click="window.dispatchEvent(new CustomEvent('auth-modal:open', { detail: { tab: 'login' } }))" class="inline-flex items-center justify-center rounded-full bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-700">
+                            Iniciar sesion
+                        </button>
+                        <button type="button" x-data x-on:click="window.dispatchEvent(new CustomEvent('auth-modal:open', { detail: { tab: 'register' } }))" class="inline-flex items-center justify-center rounded-full border border-sky-600 px-5 py-3 text-sm font-semibold text-sky-700 transition hover:bg-sky-50">
+                            Crear cuenta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endguest
+
         @if ($cart->items->isEmpty())
             <div class="store-surface p-8 text-slate-600">
                 Tu carrito esta vacio. <a href="{{ route('catalog.index') }}" class="font-semibold text-orange-600">Explorar catalogo</a>
             </div>
         @else
-            <form action="{{ route('checkout.store') }}" method="POST" enctype="multipart/form-data" class="grid gap-8 xl:grid-cols-[1.12fr_0.88fr]">
+            <form
+                action="{{ route('checkout.store') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                class="grid gap-8 xl:grid-cols-[1.12fr_0.88fr]"
+                x-data="{
+                    shippingMethodId: '{{ $checkoutData['shipping_method_id'] }}',
+                    deliveryMethod: '{{ $checkoutData['delivery_method'] }}',
+                    department: @js($checkoutData['department']),
+                    province: @js($checkoutData['province']),
+                    district: @js($checkoutData['district']),
+                    methods: @js($shippingMethods->map(fn ($method) => [
+                        'id' => $method->id,
+                        'type' => $method->type,
+                        'base_cost' => (float) $method->base_cost,
+                        'free_from' => $method->free_from !== null ? (float) $method->free_from : null,
+                        'estimated_time' => $method->estimated_time,
+                        'name' => $method->name,
+                    ])->values()),
+                    zones: @js($shippingZones->map(fn ($zone) => [
+                        'name' => $zone->name,
+                        'department' => $zone->department,
+                        'province' => $zone->province,
+                        'district' => $zone->district,
+                        'cost' => (float) $zone->cost,
+                        'free_from' => $zone->free_from !== null ? (float) $zone->free_from : null,
+                    ])->values()),
+                    subtotal: {{ json_encode((float) $cart->subtotal) }},
+                    discount: {{ json_encode((float) $cart->discount_amount) }},
+                    tax: {{ json_encode((float) $cart->tax) }},
+                    init() {
+                        this.syncLegacyDeliveryMethod();
+                    },
+                    normalize(value) {
+                        return (value ?? '').toString().trim().toLowerCase();
+                    },
+                    currentMethod() {
+                        return this.methods.find((method) => String(method.id) === String(this.shippingMethodId)) ?? null;
+                    },
+                    syncLegacyDeliveryMethod() {
+                        const method = this.currentMethod();
+                        this.deliveryMethod = method && method.type === 'pickup' ? 'recojo_tienda' : 'delivery';
+                    },
+                    resolveZone() {
+                        const department = this.normalize(this.department);
+                        if (! department) {
+                            return null;
+                        }
+
+                        const zones = this.zones.filter((zone) => this.normalize(zone.department) === department);
+                        if (! zones.length) {
+                            return null;
+                        }
+
+                        const district = zones.find((zone) => zone.district && this.normalize(zone.district) === this.normalize(this.district));
+                        if (district) return district;
+
+                        const province = zones.find((zone) => zone.province && ! zone.district && this.normalize(zone.province) === this.normalize(this.province));
+                        if (province) return province;
+
+                        return zones.find((zone) => ! zone.province && ! zone.district) ?? zones[0];
+                    },
+                    shippingCost() {
+                        const method = this.currentMethod();
+                        if (! method) return 0;
+                        if (method.type === 'pickup') return 0;
+
+                        const zone = this.resolveZone();
+                        let cost = zone ? Number(zone.cost) : Number(method.base_cost);
+                        const taxableSubtotal = Math.max(this.subtotal - this.discount, 0);
+                        const freeFrom = zone && zone.free_from !== null ? Number(zone.free_from) : (method.free_from !== null ? Number(method.free_from) : null);
+
+                        if (freeFrom !== null && taxableSubtotal >= freeFrom) {
+                            cost = 0;
+                        }
+
+                        return Number(cost || 0);
+                    },
+                    totalAmount() {
+                        return Number(this.subtotal - this.discount + this.tax + this.shippingCost()).toFixed(2);
+                    },
+                    deliveryEstimate() {
+                        return this.currentMethod()?.estimated_time ?? '';
+                    }
+                }"
+            >
                 @csrf
 
                 <div class="space-y-6">
@@ -40,18 +144,6 @@
                                 <input name="last_name" type="text" value="{{ $checkoutData['last_name'] }}" class="store-input">
                             </div>
                             <div>
-                                <label class="mb-2 block text-sm font-semibold text-slate-700">Tipo de documento</label>
-                                <select name="document_type" class="store-select">
-                                    <option value="">Selecciona</option>
-                                    <option value="DNI" @selected($checkoutData['document_type'] === 'DNI')>DNI</option>
-                                    <option value="RUC" @selected($checkoutData['document_type'] === 'RUC')>RUC</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="mb-2 block text-sm font-semibold text-slate-700">DNI / RUC</label>
-                                <input name="document_number" type="text" value="{{ $checkoutData['document_number'] }}" class="store-input">
-                            </div>
-                            <div>
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Telefono</label>
                                 <input name="phone" type="text" value="{{ $checkoutData['phone'] }}" class="store-input">
                             </div>
@@ -62,15 +154,57 @@
                         </div>
                     </div>
 
+                    <div class="store-surface p-6 lg:p-8" x-data="{ receiptType: '{{ $checkoutData['tipo_comprobante'] }}' }">
+                        <h2 class="text-2xl font-black text-slate-950">Facturacion</h2>
+                        <div class="mt-6 grid gap-5 md:grid-cols-2">
+                            <div>
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Tipo de comprobante</label>
+                                <select name="tipo_comprobante" x-model="receiptType" class="store-select">
+                                    <option value="boleta" @selected($checkoutData['tipo_comprobante'] === 'boleta')>Boleta</option>
+                                    <option value="factura" @selected($checkoutData['tipo_comprobante'] === 'factura')>Factura</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Tipo de documento</label>
+                                <select name="tipo_documento" class="store-select">
+                                    <option value="">Selecciona</option>
+                                    <option value="DNI" @selected($checkoutData['tipo_documento'] === 'DNI')>DNI</option>
+                                    <option value="RUC" @selected($checkoutData['tipo_documento'] === 'RUC')>RUC</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Numero de documento</label>
+                                <input name="numero_documento" type="text" value="{{ $checkoutData['numero_documento'] }}" class="store-input">
+                            </div>
+                            <div x-show="receiptType === 'factura'">
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Razon social</label>
+                                <input name="razon_social" type="text" value="{{ $checkoutData['razon_social'] }}" class="store-input">
+                            </div>
+                            <div x-show="receiptType === 'factura'">
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Nombre comercial</label>
+                                <input name="nombre_comercial" type="text" value="{{ $checkoutData['nombre_comercial'] }}" class="store-input">
+                            </div>
+                            <div class="md:col-span-2" x-show="receiptType === 'factura'">
+                                <label class="mb-2 block text-sm font-semibold text-slate-700">Direccion fiscal</label>
+                                <input name="direccion_fiscal" type="text" value="{{ $checkoutData['direccion_fiscal'] }}" class="store-input">
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="store-surface p-6 lg:p-8">
                         <h2 class="text-2xl font-black text-slate-950">Entrega</h2>
                         <div class="mt-6 grid gap-5 md:grid-cols-2">
                             <div class="md:col-span-2">
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Metodo de entrega</label>
-                                <select name="delivery_method" class="store-select">
-                                    <option value="delivery" @selected($checkoutData['delivery_method'] === 'delivery')>Delivery</option>
-                                    <option value="recojo_tienda" @selected($checkoutData['delivery_method'] === 'recojo_tienda')>Recojo en tienda</option>
+                                <select name="shipping_method_id" x-model="shippingMethodId" @change="syncLegacyDeliveryMethod()" class="store-select">
+                                    @foreach ($shippingMethods as $shippingMethod)
+                                        <option value="{{ $shippingMethod->id }}" @selected((string) $checkoutData['shipping_method_id'] === (string) $shippingMethod->id)>
+                                            {{ $shippingMethod->name }}{{ $shippingMethod->type === 'delivery' ? ' - S/ '.number_format((float) $shippingMethod->base_cost, 2) : '' }}
+                                        </option>
+                                    @endforeach
                                 </select>
+                                <input type="hidden" name="delivery_method" :value="deliveryMethod">
+                                <p class="mt-2 text-xs text-slate-500" x-text="deliveryEstimate()"></p>
                             </div>
                             <div class="md:col-span-2">
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Direccion</label>
@@ -78,19 +212,25 @@
                             </div>
                             <div>
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Departamento</label>
-                                <input name="department" type="text" value="{{ $checkoutData['department'] }}" class="store-input">
+                                <input name="department" x-model="department" type="text" value="{{ $checkoutData['department'] }}" class="store-input">
                             </div>
                             <div>
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Provincia</label>
-                                <input name="province" type="text" value="{{ $checkoutData['province'] }}" class="store-input">
+                                <input name="province" x-model="province" type="text" value="{{ $checkoutData['province'] }}" class="store-input">
                             </div>
                             <div>
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Distrito</label>
-                                <input name="district" type="text" value="{{ $checkoutData['district'] }}" class="store-input">
+                                <input name="district" x-model="district" type="text" value="{{ $checkoutData['district'] }}" class="store-input">
                             </div>
                             <div>
                                 <label class="mb-2 block text-sm font-semibold text-slate-700">Referencia</label>
                                 <input name="reference" type="text" value="{{ $checkoutData['reference'] }}" class="store-input">
+                            </div>
+                            <div class="md:col-span-2 rounded-[1.5rem] border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600">
+                                <div class="flex items-center justify-between gap-4">
+                                    <span>Costo de envio</span>
+                                    <span class="font-semibold text-slate-900">S/ <span x-text="shippingCost().toFixed(2)"></span></span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -177,7 +317,11 @@
                             @foreach ($cart->items as $item)
                                 <div class="flex items-start justify-between gap-4">
                                     <div>
-                                        <p class="font-semibold text-slate-900">{{ $item->product?->name }}</p>
+                                        <p class="font-semibold text-slate-900">{{ $item->product_name ?: $item->product?->name }}</p>
+                                        @if ($item->variant_name)
+                                            <p class="mt-1 text-sm text-slate-500">Variante: {{ $item->variant_name }}</p>
+                                        @endif
+                                        <p class="mt-1 text-sm text-slate-500">SKU: {{ $item->variant_sku ?: $item->product?->sku }}</p>
                                         <p class="mt-1 text-sm text-slate-500">Cantidad: {{ $item->quantity }}</p>
                                     </div>
                                     <p class="font-semibold text-slate-900">S/ {{ number_format((float) $item->total, 2) }}</p>
@@ -190,21 +334,34 @@
                                 <span>Subtotal</span>
                                 <span class="font-semibold text-slate-900">S/ {{ number_format($cart->subtotal, 2) }}</span>
                             </div>
+                            @if ($cart->discount_amount > 0)
+                                <div class="flex items-center justify-between">
+                                    <span>Cupon {{ $cart->coupon_code }}</span>
+                                    <span class="font-semibold text-emerald-700">- S/ {{ number_format($cart->discount_amount, 2) }}</span>
+                                </div>
+                            @endif
                             <div class="flex items-center justify-between">
                                 <span>IGV</span>
                                 <span class="font-semibold text-slate-900">S/ {{ number_format($cart->tax, 2) }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span>Envio</span>
-                                <span class="font-semibold text-slate-900">S/ 0.00</span>
+                                <span class="font-semibold text-slate-900">S/ <span x-text="shippingCost().toFixed(2)"></span></span>
                             </div>
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-base">
                                 <span class="font-semibold text-slate-900">Total</span>
-                                <span class="text-2xl font-black text-slate-950">S/ {{ number_format($cart->total, 2) }}</span>
+                                <span class="text-2xl font-black text-slate-950">S/ <span x-text="totalAmount()"></span></span>
                             </div>
                         </div>
 
-                        <button type="submit" @disabled($paymentMethods === []) class="btn-primary mt-6 w-full disabled:cursor-not-allowed disabled:opacity-60">Confirmar pedido</button>
+                        @auth
+                            <button type="submit" @disabled($paymentMethods === []) class="btn-primary mt-6 w-full disabled:cursor-not-allowed disabled:opacity-60">Confirmar pedido</button>
+                        @else
+                            <button type="button" x-data x-on:click="window.dispatchEvent(new CustomEvent('auth-modal:open', { detail: { tab: 'login' } }))" class="btn-primary mt-6 w-full">
+                                Inicia sesion para finalizar
+                            </button>
+                            <p class="mt-3 text-center text-xs text-slate-500">Tu carrito se mantendra despues de iniciar sesion o crear tu cuenta.</p>
+                        @endauth
                     </div>
 
                     <x-promo-banner

@@ -16,7 +16,8 @@ class CategoryController extends Controller
     public function index(Request $request): View
     {
         $categories = Category::query()
-            ->with(['parent', 'products'])
+            ->with('parent')
+            ->withCount('products')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = trim((string) $request->string('q'));
 
@@ -51,7 +52,15 @@ class CategoryController extends Controller
     public function create(): View
     {
         return view('admin.categories.create', [
-            'category' => new Category(['is_active' => true, 'sort_order' => 0]),
+            'category' => new Category([
+                'is_active' => true,
+                'show_in_menu' => true,
+                'show_in_home' => false,
+                'sort_order' => 0,
+                'menu_order' => 0,
+                'home_order' => 0,
+                'featured_level' => Category::FEATURED_LEVEL_NORMAL,
+            ]),
             'parents' => Category::query()->ordered()->get(),
         ]);
     }
@@ -102,6 +111,8 @@ class CategoryController extends Controller
         }
 
         $this->deleteIfExists($category->image);
+        $this->deleteIfExists($category->image_menu);
+        $this->deleteIfExists($category->banner);
         $this->deleteIfExists($category->og_image);
         $category->delete();
 
@@ -126,6 +137,20 @@ class CategoryController extends Controller
             $data['image'] = $request->file('image')->store('categories', 'public');
         } else {
             unset($data['image']);
+        }
+
+        if ($request->hasFile('image_menu')) {
+            $this->deleteIfExists($category?->image_menu);
+            $data['image_menu'] = $request->file('image_menu')->store('categories/menu', 'public');
+        } else {
+            unset($data['image_menu']);
+        }
+
+        if ($request->hasFile('banner')) {
+            $this->deleteIfExists($category?->banner);
+            $data['banner'] = $request->file('banner')->store('categories/banner', 'public');
+        } else {
+            unset($data['banner']);
         }
 
         if ($request->hasFile('og_image')) {

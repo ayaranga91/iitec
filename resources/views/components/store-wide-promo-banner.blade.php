@@ -4,7 +4,10 @@
     'buttonText' => 'Explorar ahora',
     'buttonUrl' => null,
     'image' => null,
+    'altText' => null,
     'background' => 'bg-[linear-gradient(135deg,_#f8fafc_0%,_#ffffff_45%,_#e0f2fe_100%)]',
+    'backgroundColor' => null,
+    'textColor' => null,
 ])
 
 @php
@@ -19,16 +22,16 @@
         <div @class([
             'absolute inset-0',
             $background,
-        ])></div>
+        ]) @if($backgroundColor) style="background-color: {{ $backgroundColor }};" @endif></div>
 
         @if ($imageUrl)
             <div class="absolute inset-0">
-                <img src="{{ $imageUrl }}" alt="{{ $title }}" class="h-full w-full object-cover">
+                <img src="{{ $imageUrl }}" alt="{{ $altText ?: $title }}" class="h-full w-full object-cover">
             </div>
             <div class="absolute inset-0 bg-white/55"></div>
         @endif
 
-        <div class="relative z-10 grid min-h-[220px] gap-6 px-6 py-8 lg:min-h-[250px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:px-10">
+        <div class="relative z-10 grid min-h-[220px] gap-6 px-6 py-8 lg:min-h-[250px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:px-10" @if($textColor) style="color: {{ $textColor }};" @endif>
             <div class="flex items-center gap-6">
                 @if (! $imageUrl)
                     <div class="hidden lg:flex lg:h-36 lg:w-36 lg:shrink-0 lg:items-center lg:justify-center lg:rounded-[1.5rem] lg:bg-white/70 lg:backdrop-blur">
@@ -41,11 +44,11 @@
                 @endif
 
                 <div class="max-w-[42rem]">
-                    <p class="text-xs font-black uppercase tracking-[0.22em] text-sky-600">Banner destacado</p>
-                    <h2 class="mt-3 text-2xl font-black leading-tight text-slate-950 sm:text-3xl lg:text-[2.35rem]">
+                    <p class="text-xs font-black uppercase tracking-[0.22em] {{ $textColor ? 'opacity-70' : 'text-sky-600' }}">Banner destacado</p>
+                    <h2 class="mt-3 text-2xl font-black leading-tight text-slate-950 sm:text-3xl lg:text-[2.35rem] {{ $textColor ? '!text-current' : '' }}">
                         {{ $title }}
                     </h2>
-                    <p class="mt-4 max-w-[36rem] text-sm leading-7 text-slate-600 sm:text-base">
+                    <p class="mt-4 max-w-[36rem] text-sm leading-7 {{ $textColor ? 'opacity-85' : 'text-slate-600' }} sm:text-base">
                         {{ $subtitle }}
                     </p>
                 </div>

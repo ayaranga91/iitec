@@ -18,7 +18,12 @@
                     <option value="active" @selected(($filters['status'] ?? '') === 'active')>Activas</option>
                     <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Inactivas</option>
                 </select>
-                <div class="flex gap-3">
+                <select name="visibility" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                    <option value="">Toda visibilidad</option>
+                    <option value="home" @selected(($filters['visibility'] ?? '') === 'home')>Mostrar en home</option>
+                    <option value="menu" @selected(($filters['visibility'] ?? '') === 'menu')>Mostrar en menu</option>
+                </select>
+                <div class="flex gap-3 md:col-span-3">
                     <button class="btn-primary" type="submit">Filtrar</button>
                     <a href="{{ route('admin.brands.index') }}" class="btn-secondary">Limpiar</a>
                 </div>
@@ -31,8 +36,10 @@
                     <table class="min-w-full divide-y divide-stone-200 text-sm">
                         <thead class="bg-stone-50 text-left text-slate-500">
                             <tr>
+                                <th class="px-6 py-4 font-semibold">Visual</th>
                                 <th class="px-6 py-4 font-semibold">Marca</th>
                                 <th class="px-6 py-4 font-semibold">Productos</th>
+                                <th class="px-6 py-4 font-semibold">Visibilidad</th>
                                 <th class="px-6 py-4 font-semibold">Estado</th>
                                 <th class="px-6 py-4 font-semibold">Acciones</th>
                             </tr>
@@ -41,10 +48,35 @@
                             @foreach ($brands as $brand)
                                 <tr class="align-top">
                                     <td class="px-6 py-4">
+                                        <div class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                                            @if ($brand->logo)
+                                                <img src="{{ asset('storage/'.$brand->logo) }}" alt="{{ $brand->name }}" class="h-full w-full object-contain">
+                                            @else
+                                                <span class="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Marca</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
                                         <p class="font-semibold text-slate-950">{{ $brand->name }}</p>
                                         <p class="mt-1 text-xs text-slate-500">{{ $brand->slug }}</p>
+                                        @if ($brand->country)
+                                            <p class="mt-2 text-xs text-slate-500">{{ $brand->country }}</p>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 text-slate-600">{{ $brand->products_count }}</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex flex-wrap gap-2">
+                                            @if ($brand->show_in_home)
+                                                <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700">Home</span>
+                                            @endif
+                                            @if ($brand->show_in_menu)
+                                                <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Menu</span>
+                                            @endif
+                                            @if (! $brand->show_in_home && ! $brand->show_in_menu)
+                                                <span class="text-xs text-slate-400">Sin destacar</span>
+                                            @endif
+                                        </div>
+                                    </td>
                                     <td class="px-6 py-4"><x-admin.status-badge :active="$brand->is_active" /></td>
                                     <td class="px-6 py-4">
                                         <div class="flex flex-wrap gap-2">

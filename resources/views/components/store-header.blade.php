@@ -1,20 +1,15 @@
 @php
-    $navCategories = \App\Models\Category::query()->where('is_active', true)->ordered()->take(10)->get();
-    $cart = app(\App\Services\CartService::class)->currentWithItems();
-    $cartCount = $cart->items->sum('quantity');
-    $cartTotal = $cart->total;
-    $wishlistCount = 0;
-    $announcementItems = [
-        'IITEC eCommerce - Entrega rÃƒÂ¡pida',
-        'GarantÃƒÂ­a de productos',
-        'Cambios y devoluciones',
-        'Sin costos adicionales',
-    ];
+    $headerData = $storeHeaderData ?? [];
+    $navCategories = collect($headerData['categories'] ?? []);
+    $cart = $headerData['cart'] ?? null;
+    $cartCount = $headerData['cartCount'] ?? 0;
+    $cartTotal = $headerData['cartTotal'] ?? 0;
+    $wishlistCount = $headerData['wishlistCount'] ?? 0;
     $navItems = [
         ['label' => 'SUPER OFERTAS', 'url' => route('offers.index'), 'children' => []],
-        ['label' => 'DÃƒÂA ESPECIAL', 'url' => route('home'), 'children' => []],
+        ['label' => 'DIA ESPECIAL', 'url' => route('home'), 'children' => []],
         [
-            'label' => 'PÃƒÂGINAS',
+            'label' => 'PAGINAS',
             'url' => route('pages.about'),
             'children' => [
                 ['label' => 'Nosotros', 'url' => route('pages.about')],
@@ -31,7 +26,7 @@
                 'url' => route('categories.show', $category),
             ])->all(),
         ],
-        ['label' => 'AUDÃƒÂFONOS', 'url' => route('catalog.index'), 'children' => []],
+        ['label' => 'AUDIFONOS', 'url' => route('catalog.index'), 'children' => []],
     ];
 @endphp
 
@@ -61,10 +56,6 @@
         class="fixed inset-x-0 top-0 z-[70] bg-white transition-shadow duration-200"
         :class="scrolled ? 'shadow-sm' : ''"
     >
-        <div x-show="!scrolled" x-transition.opacity.duration.200ms>
-            <x-store-header-announcement :items="$announcementItems" />
-        </div>
-
         <x-store-header-top :nav-items="$navItems" />
         <x-store-header-bottom :categories="$navCategories" :cart="$cart" :cart-count="$cartCount" :cart-total="$cartTotal" :wishlist-count="$wishlistCount" />
 
@@ -76,13 +67,24 @@
                             {{ $item['label'] }}
                         </a>
                     @endforeach
-                    <a href="{{ auth()->check() ? route('customer.orders.tracking') : route('login') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
+                    <a href="{{ auth()->check() ? route('customer.orders.tracking') : route('login') }}" @guest x-on:click.prevent="window.dispatchEvent(new CustomEvent('auth-modal:open', { detail: { tab: 'login' } }))" @endguest class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
                         Seguimiento de pedido
                     </a>
-                    <a href="{{ auth()->check() ? route('customer.dashboard') : route('login') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
-                        {{ auth()->check() ? 'Mi cuenta' : 'Iniciar sesiÃƒÂ³n' }}
+                    <a href="{{ auth()->check() ? route('customer.dashboard') : route('login') }}" @guest x-on:click.prevent="window.dispatchEvent(new CustomEvent('auth-modal:open', { detail: { tab: 'login' } }))" @endguest class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
+                        {{ auth()->check() ? 'Mi cuenta' : 'Iniciar sesion' }}
                     </a>
-                    <a href="{{ auth()->check() ? route('customer.favorites.index') : route('login') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
+                    @auth
+                        <a href="{{ route('customer.orders.index') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
+                            Mis pedidos
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="w-full rounded-2xl px-4 py-3 text-left text-sm font-semibold text-rose-600 transition hover:bg-rose-50">
+                                Cerrar sesion
+                            </button>
+                        </form>
+                    @endauth
+                    <a href="{{ route('wishlist.index') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">
                         Favoritos ({{ $wishlistCount }})
                     </a>
                     <a href="{{ route('cart.index') }}" class="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 hover:text-sky-600">

@@ -5,13 +5,13 @@
 ])
 
 @php
-    $imagePath = $product->main_image ?: $product->images->first()?->path;
-    $imageUrl = $imagePath
-        ? (\Illuminate\Support\Str::startsWith($imagePath, ['http://', 'https://', '/storage/']) ? $imagePath : \Illuminate\Support\Facades\Storage::disk('public')->url($imagePath))
-        : null;
+    $imageUrl = $product->primary_display_image_url ?: $product->images->first()?->url;
+    $hasVariants = isset($product->variants_count) ? (int) $product->variants_count > 0 : $product->has_variants;
     $discount = $product->original_price && $product->original_price > 0
         ? (int) round((1 - ($product->current_price / $product->original_price)) * 100)
         : null;
+    $isWishlisted = in_array($product->id, $wishlistSummary['ids'] ?? [], true);
+    $compareIds = array_map('intval', $compareSummary['ids'] ?? []);
 @endphp
 
 <article class="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl">
@@ -28,6 +28,29 @@
             ])>
                 {{ $product->stock_status === 'ok' ? 'Disponible' : ($product->stock_status === 'low' ? 'Stock bajo' : 'Sin stock') }}
             </span>
+        </div>
+
+        <div class="absolute right-4 top-4 z-10">
+            @if ($isWishlisted)
+                <form action="{{ route('wishlist.destroy', $product) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-rose-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-white" aria-label="Quitar {{ $product->name }} de favoritos">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 20.25s-7-4.35-7-10.05A4.2 4.2 0 0 1 9.2 6c1.3 0 2.23.53 2.8 1.35A3.55 3.55 0 0 1 14.8 6 4.2 4.2 0 0 1 19 10.2c0 5.7-7 10.05-7 10.05Z"/>
+                        </svg>
+                    </button>
+                </form>
+            @else
+                <form action="{{ route('wishlist.store', $product) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-white hover:text-rose-600" aria-label="Agregar {{ $product->name }} a favoritos">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 20.25s-7-4.35-7-10.05A4.2 4.2 0 0 1 9.2 6c1.3 0 2.23.53 2.8 1.35A3.55 3.55 0 0 1 14.8 6 4.2 4.2 0 0 1 19 10.2c0 5.7-7 10.05-7 10.05Z" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                    </button>
+                </form>
+            @endif
         </div>
 
         <a href="{{ route('products.show', $product) }}" class="flex aspect-[4/3] items-center justify-center p-8">
@@ -71,16 +94,37 @@
         </div>
 
         <div class="mt-6 flex items-center gap-3">
-            <form action="{{ route('cart.store', $product) }}" method="POST" class="flex-1">
-                @csrf
-                <button type="submit" class="btn-primary w-full {{ $product->stock <= 0 ? 'pointer-events-none opacity-50' : '' }}">Agregar</button>
-            </form>
+            @if ($hasVariants)
+                <a href="{{ route('products.show', $product) }}" class="btn-primary w-full">
+                    Ver opciones
+                </a>
+            @else
+                <form action="{{ route('cart.store', $product) }}" method="POST" class="flex-1">
+                    @csrf
+                    <button type="submit" class="btn-primary w-full {{ $product->stock <= 0 ? 'pointer-events-none opacity-50' : '' }}">Agregar</button>
+                </form>
+            @endif
             <a href="{{ route('products.show', $product) }}" class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition hover:border-orange-200 hover:text-orange-600" aria-label="Ver detalle de {{ $product->name }}">
                 <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="M2.5 10s2.727-5 7.5-5 7.5 5 7.5 5-2.727 5-7.5 5-7.5-5-7.5-5Z" stroke="currentColor" stroke-width="1.5"/>
                     <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/>
                 </svg>
             </a>
+        </div>
+
+        <div class="mt-3">
+            @if (in_array((int) $product->id, $compareIds, true))
+                <form action="{{ route('compare.destroy', $product) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-secondary w-full">Quitar de comparar</button>
+                </form>
+            @else
+                <form action="{{ route('compare.store', $product) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn-secondary w-full">Comparar</button>
+                </form>
+            @endif
         </div>
     </div>
 </article>

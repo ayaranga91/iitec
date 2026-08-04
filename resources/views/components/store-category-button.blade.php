@@ -2,4 +2,4 @@
     'categories' => collect(),
 ])
 
-<x-store-offcanvas-menu :items="[]" />
+<x-store-offcanvas-menu :items="$categories" />

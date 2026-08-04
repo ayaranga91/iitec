@@ -14,17 +14,61 @@
         </div>
     </section>
 
-    <section class="container-shell pb-20">
-        <div class="mb-6 text-sm text-slate-500">{{ $products->total() }} coincidencias</div>
-        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            @forelse ($products as $product)
-                <x-product-card :product="$product" />
-            @empty
-                <div class="store-surface p-8 text-slate-600 md:col-span-2 xl:col-span-3">
-                    No se encontraron resultados. La vista queda lista para futuras sugerencias y autocompletado.
+    <section class="container-shell pb-20" x-data="{ filtersOpen: false }">
+        <div class="grid gap-8 lg:grid-cols-[320px_1fr]">
+            <aside class="hidden lg:block">
+                @include('store.partials.catalog-filters', [
+                    'action' => route('search.index'),
+                    'filters' => $filters,
+                    'filterData' => $filterData,
+                    'clearUrl' => $clearUrl,
+                    'hidden' => ['q' => $term],
+                ])
+            </aside>
+
+            <div class="space-y-6">
+                @include('store.partials.catalog-toolbar', [
+                    'products' => $products,
+                    'activeFilterChips' => $activeFilterChips,
+                    'filters' => $filters,
+                    'sortOptions' => $filterData['sortOptions'] ?? [],
+                ])
+
+                <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    @forelse ($products as $product)
+                        <x-product-card :product="$product" />
+                    @empty
+                        <div class="store-surface p-8 text-slate-600 md:col-span-2 xl:col-span-3">
+                            No se encontraron resultados para esa busqueda y filtros. Puedes limpiar la seleccion y volver a intentar.
+                        </div>
+                    @endforelse
                 </div>
-            @endforelse
+
+                <div class="mt-8">{{ $products->links() }}</div>
+            </div>
         </div>
-        <div class="mt-8">{{ $products->links() }}</div>
+
+        <div x-cloak x-show="filtersOpen" class="fixed inset-0 z-[90] lg:hidden" aria-modal="true" role="dialog">
+            <div class="absolute inset-0 bg-slate-950/50" @click="filtersOpen = false"></div>
+            <div class="absolute inset-y-0 left-0 w-full max-w-sm overflow-y-auto bg-slate-50 p-4">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-lg font-black text-slate-950">Filtros</h2>
+                    <button type="button" class="store-icon-button h-10 w-10" @click="filtersOpen = false" aria-label="Cerrar filtros">
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M5 5 15 15M15 5 5 15" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                </div>
+
+                @include('store.partials.catalog-filters', [
+                    'action' => route('search.index'),
+                    'filters' => $filters,
+                    'filterData' => $filterData,
+                    'clearUrl' => $clearUrl,
+                    'hidden' => ['q' => $term],
+                    'mobile' => true,
+                ])
+            </div>
+        </div>
     </section>
 @endsection

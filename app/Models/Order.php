@@ -38,20 +38,34 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'customer_id',
+        'coupon_id',
+        'shipping_method_id',
+        'shipping_zone_id',
         'number',
+        'coupon_code',
         'status',
         'subtotal',
+        'discount_total',
         'tax',
         'shipping',
         'total',
         'currency',
         'customer_email',
+        'tipo_comprobante',
+        'tipo_documento',
+        'numero_documento',
+        'razon_social',
+        'nombre_comercial',
+        'direccion_fiscal',
         'first_name',
         'last_name',
         'document_type',
         'document_number',
         'phone',
         'delivery_method',
+        'shipping_method_name',
+        'shipping_zone_name',
+        'delivery_estimate',
         'payment_method',
         'payment_status',
         'department',
@@ -70,6 +84,7 @@ class Order extends Model
     {
         return [
             'subtotal' => 'decimal:2',
+            'discount_total' => 'decimal:2',
             'tax' => 'decimal:2',
             'shipping' => 'decimal:2',
             'total' => 'decimal:2',
@@ -90,9 +105,29 @@ class Order extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    public function shippingMethod(): BelongsTo
+    {
+        return $this->belongsTo(ShippingMethod::class);
+    }
+
+    public function shippingZone(): BelongsTo
+    {
+        return $this->belongsTo(ShippingZone::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class)->latest();
     }
 
     public function shippingAddress(): HasOne
@@ -103,6 +138,11 @@ class Order extends Model
     public function paymentProof(): HasOne
     {
         return $this->hasOne(PaymentProof::class);
+    }
+
+    public function returnRequests(): HasMany
+    {
+        return $this->hasMany(ReturnRequest::class)->latest();
     }
 
     public function getRouteKeyName(): string
@@ -144,9 +184,22 @@ class Order extends Model
         ];
     }
 
+    public static function receiptTypes(): array
+    {
+        return [
+            'boleta',
+            'factura',
+        ];
+    }
+
     public function getCustomerNameAttribute(): string
     {
         return trim(collect([$this->first_name, $this->last_name])->filter()->implode(' '));
+    }
+
+    public function getReceiptLabelAttribute(): string
+    {
+        return ucfirst((string) $this->tipo_comprobante);
     }
 
     public function getStatusLabelAttribute(): string

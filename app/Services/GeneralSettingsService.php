@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Storage;
 
 class GeneralSettingsService
 {
+    private ?array $allSettings = null;
+
+    private ?array $publicSettings = null;
+
     public function __construct(
         private readonly SettingService $settings,
     ) {
@@ -45,13 +49,18 @@ class GeneralSettingsService
 
     public function all(): array
     {
+        if ($this->allSettings !== null) {
+            return $this->allSettings;
+        }
+
+        $resolved = $this->settings->all();
         $data = [];
 
         foreach ($this->defaults() as $key => $default) {
-            $data[$key] = $this->settings->get($key, $default);
+            $data[$key] = $resolved[$key] ?? $default;
         }
 
-        return $data;
+        return $this->allSettings = $data;
     }
 
     public function update(
@@ -86,13 +95,19 @@ class GeneralSettingsService
         }
 
         $this->settings->putMany($normalized);
+        $this->allSettings = null;
+        $this->publicSettings = null;
     }
 
     public function publicData(): array
     {
+        if ($this->publicSettings !== null) {
+            return $this->publicSettings;
+        }
+
         $settings = $this->all();
 
-        return [
+        return $this->publicSettings = [
             'trade_name' => (string) $settings['company.trade_name'],
             'legal_name' => (string) $settings['company.legal_name'],
             'ruc' => (string) $settings['company.ruc'],

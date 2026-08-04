@@ -24,46 +24,31 @@
         </div>
     </section>
 
-    <section class="container-shell pb-20">
-        <div class="grid gap-8 lg:grid-cols-[300px_1fr]">
-            <aside class="space-y-5">
-                <div class="store-surface p-6">
-                    <h2 class="text-lg font-black text-slate-950">Categorias</h2>
-                    <div class="mt-5 grid gap-3">
-                        @foreach ($categories as $category)
-                            <a href="{{ route('categories.show', $category) }}" class="flex items-center justify-between rounded-2xl border border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700">
-                                <span>{{ $category->name }}</span>
-                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                                    <path d="M7.5 4.167 12.5 10l-5 5.833" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
-                                </svg>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-
-                <x-promo-banner
-                    eyebrow="Servicio"
-                    title="Necesitas una recomendacion antes de comprar"
-                    description="La capa visual ya deja espacio para venta consultiva y seguimiento comercial."
-                    href="{{ route('pages.contact') }}"
-                    cta="Contactar a IITEC"
-                    tone="dark"
-                    compact="true"
-                />
+    <section class="container-shell pb-20" x-data="{ filtersOpen: false }">
+        <div class="grid gap-8 lg:grid-cols-[320px_1fr]">
+            <aside class="hidden space-y-5 lg:block">
+                @include('store.partials.catalog-filters', [
+                    'action' => route('catalog.index'),
+                    'filters' => $filters,
+                    'filterData' => $filterData,
+                    'clearUrl' => $clearUrl,
+                ])
             </aside>
 
-            <div>
-                <div class="mb-6 flex items-center justify-between">
-                    <p class="text-sm font-semibold text-slate-500">{{ $products->total() }} resultados visibles</p>
-                    <a href="{{ route('offers.index') }}" class="text-sm font-semibold text-orange-600 transition hover:text-orange-700">Ver solo ofertas</a>
-                </div>
+            <div class="space-y-6">
+                @include('store.partials.catalog-toolbar', [
+                    'products' => $products,
+                    'activeFilterChips' => $activeFilterChips,
+                    'filters' => $filters,
+                    'sortOptions' => $filterData['sortOptions'] ?? [],
+                ])
 
                 <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                     @forelse ($products as $product)
                         <x-product-card :product="$product" />
                     @empty
                         <div class="store-surface p-8 text-slate-600 md:col-span-2 xl:col-span-3">
-                            Aun no hay productos visibles en catalogo.
+                            No encontramos productos con esos filtros. Puedes limpiar la seleccion y volver a intentar.
                         </div>
                     @endforelse
                 </div>
@@ -71,6 +56,34 @@
                 <div class="mt-8">
                     {{ $products->links() }}
                 </div>
+            </div>
+        </div>
+
+        <div
+            x-cloak
+            x-show="filtersOpen"
+            class="fixed inset-0 z-[90] lg:hidden"
+            aria-modal="true"
+            role="dialog"
+        >
+            <div class="absolute inset-0 bg-slate-950/50" @click="filtersOpen = false"></div>
+            <div class="absolute inset-y-0 left-0 w-full max-w-sm overflow-y-auto bg-slate-50 p-4">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-lg font-black text-slate-950">Filtros</h2>
+                    <button type="button" class="store-icon-button h-10 w-10" @click="filtersOpen = false" aria-label="Cerrar filtros">
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M5 5 15 15M15 5 5 15" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                </div>
+
+                @include('store.partials.catalog-filters', [
+                    'action' => route('catalog.index'),
+                    'filters' => $filters,
+                    'filterData' => $filterData,
+                    'clearUrl' => $clearUrl,
+                    'mobile' => true,
+                ])
             </div>
         </div>
     </section>

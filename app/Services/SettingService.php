@@ -9,9 +9,15 @@ class SettingService
 {
     private const CACHE_KEY = 'app.settings';
 
+    private ?array $resolvedSettings = null;
+
     public function all(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function () {
+        if ($this->resolvedSettings !== null) {
+            return $this->resolvedSettings;
+        }
+
+        return $this->resolvedSettings = Cache::rememberForever(self::CACHE_KEY, function () {
             return Setting::query()
                 ->get()
                 ->mapWithKeys(fn (Setting $setting) => [$setting->key => $this->decode($setting->value)])
@@ -34,6 +40,7 @@ class SettingService
         }
 
         Cache::forget(self::CACHE_KEY);
+        $this->resolvedSettings = null;
     }
 
     private function encode(mixed $value): string

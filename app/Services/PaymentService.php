@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 class PaymentService
 {
     public function __construct(
+        private readonly OrderStatusHistoryService $orderStatusHistoryService,
         private readonly CommerceNotificationService $notificationService,
     ) {
     }
@@ -59,6 +60,8 @@ class PaymentService
     public function approve(PaymentProof $proof, User $reviewer, ?string $adminNote = null): PaymentProof
     {
         $approvedProof = DB::transaction(function () use ($proof, $reviewer, $adminNote) {
+            $previousStatus = $proof->order->status;
+
             $proof->update([
                 'status' => PaymentProof::STATUS_APPROVED,
                 'admin_note' => $adminNote,
@@ -71,6 +74,14 @@ class PaymentService
                 'status' => Order::STATUS_PAID,
                 'paid_at' => now(),
             ]);
+
+            $this->orderStatusHistoryService->record(
+                order: $proof->order,
+                previousStatus: $previousStatus,
+                newStatus: Order::STATUS_PAID,
+                user: $reviewer,
+                note: $adminNote ?: 'Pago aprobado manualmente.',
+            );
 
             return $proof->fresh(['order', 'reviewer']);
         });
@@ -89,6 +100,8 @@ class PaymentService
         }
 
         $rejectedProof = DB::transaction(function () use ($proof, $reviewer, $adminNote) {
+            $previousStatus = $proof->order->status;
+
             $proof->update([
                 'status' => PaymentProof::STATUS_REJECTED,
                 'admin_note' => $adminNote,
@@ -101,6 +114,14 @@ class PaymentService
                 'status' => Order::STATUS_PENDING,
                 'paid_at' => null,
             ]);
+
+            $this->orderStatusHistoryService->record(
+                order: $proof->order,
+                previousStatus: $previousStatus,
+                newStatus: Order::STATUS_PENDING,
+                user: $reviewer,
+                note: $adminNote,
+            );
 
             return $proof->fresh(['order', 'reviewer']);
         });

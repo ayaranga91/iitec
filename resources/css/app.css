@@ -50,7 +50,7 @@
     }
 
     .store-icon-button {
-        @apply inline-flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-orange-200 hover:text-orange-600;
+        @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-orange-200 hover:text-orange-600;
     }
 
     .store-header-action {
@@ -58,7 +58,7 @@
     }
 
     .store-header-mini-link {
-        @apply inline-flex items-center gap-2 whitespace-nowrap rounded-2xl px-2 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 hover:text-sky-600 xl:text-[14px];
+        @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-2xl px-1.5 py-1.5 text-[12px] font-medium text-slate-700 transition hover:bg-slate-50 hover:text-sky-600 xl:text-[13px];
     }
 
     .store-offcanvas-scroll {

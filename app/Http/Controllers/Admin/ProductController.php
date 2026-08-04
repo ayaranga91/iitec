@@ -8,8 +8,15 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductRelation;
+use App\Models\ProductTag;
 use App\Services\InventoryService;
+use App\Services\PricingRuleService;
+use App\Services\ProductAttributeService;
 use App\Services\ProductGalleryService;
+use App\Services\ProductPricingService;
+use App\Services\ProductRelationService;
+use App\Services\ProductVariantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +24,7 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ProductPricingService $productPricingService): View
     {
         $products = Product::query()
             ->with(['category', 'brand', 'images'])
@@ -33,6 +40,7 @@ class ProductController extends Controller
             })
             ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
             ->when($request->filled('brand_id'), fn ($query) => $query->where('brand_id', $request->integer('brand_id')))
+            ->when($request->filled('tag_id'), fn ($query) => $query->whereHas('tags', fn ($tagQuery) => $tagQuery->whereKey($request->integer('tag_id'))))
             ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->string('status') === 'active'))
             ->when($request->filled('featured'), fn ($query) => $query->where('is_featured', $request->string('featured') === 'yes'))
             ->when($request->filled('stock'), function ($query) use ($request) {
@@ -51,31 +59,40 @@ class ProductController extends Controller
             'products' => $products,
             'categories' => Category::query()->ordered()->get(['id', 'name']),
             'brands' => Brand::query()->ordered()->get(['id', 'name']),
-            'filters' => $request->only(['q', 'category_id', 'brand_id', 'status', 'stock', 'featured']),
+            'productTags' => ProductTag::query()->active()->ordered()->get(['id', 'name']),
+            'filters' => $request->only(['q', 'category_id', 'brand_id', 'tag_id', 'status', 'stock', 'featured']),
+            'pricingFilterOptions' => $productPricingService->adminOptions(),
         ]);
     }
 
-    public function create(): View
+    public function create(ProductAttributeService $attributeService, ProductVariantService $variantService, ProductRelationService $relationService): View
     {
         return view('admin.products.create', [
             'product' => new Product([
                 'is_active' => true,
                 'is_featured' => false,
+                'manual_price_override' => false,
                 'stock' => 0,
                 'min_stock' => 0,
                 'stock_max' => 0,
             ]),
-            ...$this->formData(),
+            ...$this->formData(null, $attributeService, $variantService, $relationService),
         ]);
     }
 
-    public function store(StoreProductRequest $request, InventoryService $inventoryService, ProductGalleryService $galleryService): RedirectResponse
+    public function store(StoreProductRequest $request, InventoryService $inventoryService, ProductGalleryService $galleryService, ProductAttributeService $attributeService, ProductVariantService $variantService, ProductRelationService $relationService, PricingRuleService $pricingRuleService): RedirectResponse
     {
         $data = $this->payload($request);
         $initialStock = (int) ($data['stock'] ?? 0);
         unset($data['stock']);
 
         $product = Product::create($data);
+        $pricingRuleService->applyToProduct($product);
+        $product->save();
+        $product->tags()->sync($request->validated('product_tag_ids', []));
+        $attributeService->syncProductValues($product, $request->validated('attribute_values', []));
+        $variantService->sync($product, $request->validated('variants', []), $request);
+        $relationService->sync($product, $request->validated('relations', []));
 
         if ($initialStock > 0) {
             $inventoryService->record(
@@ -100,15 +117,15 @@ class ProductController extends Controller
             ->with('success', 'Producto creado correctamente.');
     }
 
-    public function edit(Product $product): View
+    public function edit(Product $product, ProductAttributeService $attributeService, ProductVariantService $variantService, ProductRelationService $relationService): View
     {
         return view('admin.products.edit', [
-            'product' => $product->load('images'),
-            ...$this->formData(),
+            'product' => $product->load(['images', 'tags', 'attributeValues.attribute.group', 'variants.optionValues.group', 'manualRelations.relatedProduct.brand', 'manualRelations.relatedProduct.category']),
+            ...$this->formData($product, $attributeService, $variantService, $relationService),
         ]);
     }
 
-    public function update(UpdateProductRequest $request, Product $product, InventoryService $inventoryService, ProductGalleryService $galleryService): RedirectResponse
+    public function update(UpdateProductRequest $request, Product $product, InventoryService $inventoryService, ProductGalleryService $galleryService, ProductAttributeService $attributeService, ProductVariantService $variantService, ProductRelationService $relationService, PricingRuleService $pricingRuleService): RedirectResponse
     {
         $data = $this->payload($request, $product);
         $originalStock = (int) $product->stock;
@@ -116,6 +133,12 @@ class ProductController extends Controller
         unset($data['stock']);
 
         $product->update($data);
+        $pricingRuleService->applyToProduct($product);
+        $product->save();
+        $product->tags()->sync($request->validated('product_tag_ids', []));
+        $attributeService->syncProductValues($product->fresh(), $request->validated('attribute_values', []));
+        $variantService->sync($product->fresh(), $request->validated('variants', []), $request);
+        $relationService->sync($product->fresh(), $request->validated('relations', []));
 
         if ($targetStock !== $originalStock) {
             $inventoryService->record(
@@ -195,11 +218,20 @@ class ProductController extends Controller
         return $data;
     }
 
-    private function formData(): array
+    private function formData(?Product $product, ProductAttributeService $attributeService, ProductVariantService $variantService, ProductRelationService $relationService): array
     {
+        $categoryId = $product?->category_id;
+        $attributeGroups = $attributeService->groupsForCategory($categoryId);
+
         return [
             'categories' => Category::query()->ordered()->get(['id', 'name']),
             'brands' => Brand::query()->ordered()->get(['id', 'name']),
+            'tags' => ProductTag::query()->active()->ordered()->get(['id', 'name', 'type', 'color']),
+            'attributeGroups' => $attributeGroups,
+            'optionGroups' => $variantService->optionGroupsForAdmin(),
+            'pricingRules' => \App\Models\PricingRule::query()->active()->ordered()->get(),
+            'relatedProductsCatalog' => $relationService->adminCatalog($product),
+            'relationTypes' => ProductRelation::labels(),
         ];
     }
 

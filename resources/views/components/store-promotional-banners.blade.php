@@ -10,8 +10,11 @@
         'button' => 'Explorar coleccion',
         'url' => route('catalog.index'),
         'image' => null,
+        'alt_text' => null,
         'background' => 'bg-[linear-gradient(135deg,_#eff6ff_0%,_#ffffff_45%,_#e0f2fe_100%)]',
         'accent' => 'sky',
+        'background_color' => null,
+        'text_color' => null,
     ], $leftBanner);
 
     $right = array_merge([
@@ -20,8 +23,11 @@
         'button' => 'Comprar ahora',
         'url' => route('catalog.index'),
         'image' => null,
+        'alt_text' => null,
         'background' => 'bg-[linear-gradient(160deg,_#ffffff_0%,_#f8fafc_45%,_#e2e8f0_100%)]',
         'accent' => 'slate',
+        'background_color' => null,
+        'text_color' => null,
     ], $rightBanner);
 
     $resolveImage = function ($image) {
@@ -44,16 +50,16 @@
             <div @class([
                 'absolute inset-0',
                 $left['background'],
-            ])></div>
+            ]) @if($left['background_color']) style="background-color: {{ $left['background_color'] }};" @endif></div>
 
             @if ($leftImage)
                 <div class="absolute inset-0">
-                    <img src="{{ $leftImage }}" alt="{{ $left['title'] }}" class="h-full w-full object-cover">
+                    <img src="{{ $leftImage }}" alt="{{ $left['alt_text'] ?: $left['title'] }}" class="h-full w-full object-cover">
                 </div>
                 <div class="absolute inset-0 bg-slate-950/20"></div>
             @endif
 
-            <div class="relative z-10 grid min-h-[280px] gap-6 p-6 lg:grid-cols-[minmax(180px,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:p-8">
+            <div class="relative z-10 grid min-h-[280px] gap-6 p-6 lg:grid-cols-[minmax(180px,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:p-8" @if($left['text_color']) style="color: {{ $left['text_color'] }};" @endif>
                 <div class="flex items-center justify-center">
                     @if (! $leftImage)
                         <div class="flex h-44 w-full max-w-[280px] items-center justify-center rounded-[1.5rem] bg-white/65 p-6 backdrop-blur">
@@ -67,13 +73,13 @@
                 </div>
 
                 <div class="max-w-[38rem]">
-                    <p class="text-xs font-black uppercase tracking-[0.22em] {{ $leftImage ? 'text-white/70' : 'text-sky-600' }}">
+                    <p class="text-xs font-black uppercase tracking-[0.22em] {{ $leftImage ? 'text-white/70' : ($left['text_color'] ? 'opacity-70' : 'text-sky-600') }}">
                         Campana destacada
                     </p>
-                    <h2 class="mt-3 text-2xl font-black leading-tight text-slate-950 sm:text-3xl lg:text-[2.2rem] {{ $leftImage ? 'text-white' : '' }}">
+                    <h2 class="mt-3 text-2xl font-black leading-tight text-slate-950 sm:text-3xl lg:text-[2.2rem] {{ $leftImage ? 'text-white' : ($left['text_color'] ? '!text-current' : '') }}">
                         {{ $left['title'] }}
                     </h2>
-                    <p class="mt-4 max-w-[32rem] text-sm leading-7 {{ $leftImage ? 'text-white/85' : 'text-slate-600' }}">
+                    <p class="mt-4 max-w-[32rem] text-sm leading-7 {{ $leftImage ? 'text-white/85' : ($left['text_color'] ? 'opacity-85' : 'text-slate-600') }}">
                         {{ $left['subtitle'] }}
                     </p>
                     <div class="mt-6">
@@ -89,24 +95,24 @@
             <div @class([
                 'absolute inset-0',
                 $right['background'],
-            ])></div>
+            ]) @if($right['background_color']) style="background-color: {{ $right['background_color'] }};" @endif></div>
 
             @if ($rightImage)
                 <div class="absolute inset-0">
-                    <img src="{{ $rightImage }}" alt="{{ $right['title'] }}" class="h-full w-full object-cover">
+                    <img src="{{ $rightImage }}" alt="{{ $right['alt_text'] ?: $right['title'] }}" class="h-full w-full object-cover">
                 </div>
                 <div class="absolute inset-0 bg-slate-950/10"></div>
             @endif
 
-            <div class="relative z-10 flex min-h-[280px] flex-col justify-between p-6 lg:p-7">
+            <div class="relative z-10 flex min-h-[280px] flex-col justify-between p-6 lg:p-7" @if($right['text_color']) style="color: {{ $right['text_color'] }};" @endif>
                 <div class="max-w-[14rem]">
-                    <p class="text-xs font-black uppercase tracking-[0.22em] {{ $rightImage ? 'text-white/70' : 'text-sky-600' }}">
+                    <p class="text-xs font-black uppercase tracking-[0.22em] {{ $rightImage ? 'text-white/70' : ($right['text_color'] ? 'opacity-70' : 'text-sky-600') }}">
                         Recomendado
                     </p>
-                    <h3 class="mt-3 text-2xl font-black leading-tight text-slate-950 {{ $rightImage ? 'text-white' : '' }}">
+                    <h3 class="mt-3 text-2xl font-black leading-tight text-slate-950 {{ $rightImage ? 'text-white' : ($right['text_color'] ? '!text-current' : '') }}">
                         {{ $right['title'] }}
                     </h3>
-                    <p class="mt-3 text-lg font-semibold {{ $rightImage ? 'text-white/90' : 'text-sky-600' }}">
+                    <p class="mt-3 text-lg font-semibold {{ $rightImage ? 'text-white/90' : ($right['text_color'] ? 'opacity-90' : 'text-sky-600') }}">
                         {{ $right['subtitle'] }}
                     </p>
                 </div>

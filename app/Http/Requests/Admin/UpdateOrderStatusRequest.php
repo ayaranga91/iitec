@@ -17,6 +17,7 @@ class UpdateOrderStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(Order::statuses())],
+            'note' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

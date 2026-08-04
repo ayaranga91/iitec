@@ -5,7 +5,10 @@
                 <h1 class="text-2xl font-black text-slate-950">Productos</h1>
                 <p class="mt-2 text-sm text-slate-500">Administra catalogo, precios, inventario y SEO de productos.</p>
             </div>
-            <a href="{{ route('admin.products.create') }}" class="btn-primary">Nuevo producto</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.products.import-export') }}" class="btn-secondary">Importar / Exportar</a>
+                <a href="{{ route('admin.products.create') }}" class="btn-primary">Nuevo producto</a>
+            </div>
         </div>
     </x-slot>
 
@@ -14,7 +17,7 @@
             <form method="GET" class="grid gap-4 md:grid-cols-6">
                 <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Buscar nombre, slug o SKU" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm md:col-span-2">
                 <select name="category_id" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
-                    <option value="">Todas las categorias</option>
+                    <option value="">Categorias</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
@@ -23,6 +26,12 @@
                     <option value="">Todas las marcas</option>
                     @foreach ($brands as $brand)
                         <option value="{{ $brand->id }}" @selected((string) ($filters['brand_id'] ?? '') === (string) $brand->id)>{{ $brand->name }}</option>
+                    @endforeach
+                </select>
+                <select name="tag_id" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                    <option value="">Todas las etiquetas</option>
+                    @foreach ($productTags as $tag)
+                        <option value="{{ $tag->id }}" @selected((string) ($filters['tag_id'] ?? '') === (string) $tag->id)>{{ $tag->name }}</option>
                     @endforeach
                 </select>
                 <select name="status" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
@@ -48,6 +57,45 @@
             </form>
         </div>
 
+        <div class="card-panel p-6">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <h2 class="text-lg font-black text-slate-950">Recalcular precios</h2>
+                    <p class="mt-2 text-sm text-slate-500">Aplica reglas de utilidad por categoría, marca o etiqueta con vista previa antes de guardar.</p>
+                </div>
+                <form action="{{ route('admin.products.pricing.preview') }}" method="POST" class="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+                    @csrf
+                    <select name="category_id" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                        <option value="">Todas las categorías</option>
+                        @foreach ($pricingFilterOptions['categories'] as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                    <select name="brand_id" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                        <option value="">Todas las marcas</option>
+                        @foreach ($pricingFilterOptions['brands'] as $brand)
+                            <option value="{{ $brand->id }}">{{ $brand->name }}</option>
+                        @endforeach
+                    </select>
+                    <select name="tag_id" class="rounded-2xl border border-stone-300 px-4 py-3 text-sm">
+                        <option value="">Todas las etiquetas</option>
+                        @foreach ($pricingFilterOptions['tags'] as $tag)
+                            <option value="{{ $tag->id }}">{{ $tag->name }}</option>
+                        @endforeach
+                    </select>
+                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-slate-700">
+                        <input type="checkbox" name="manual_only" value="1" class="h-4 w-4 rounded border-stone-300 text-orange-600">
+                        Solo automáticos
+                    </label>
+                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-slate-700">
+                        <input type="checkbox" name="include_variants" value="1" class="h-4 w-4 rounded border-stone-300 text-orange-600">
+                        Incluir variantes
+                    </label>
+                    <button type="submit" class="btn-primary">Vista previa</button>
+                </form>
+            </div>
+        </div>
+
         @if ($products->count())
             <div class="card-panel overflow-hidden">
                 <div class="overflow-x-auto">
@@ -56,7 +104,10 @@
                             <tr>
                                 <th class="px-6 py-4 font-semibold">Producto</th>
                                 <th class="px-6 py-4 font-semibold">Categoria / Marca</th>
+                                <th class="px-6 py-4 font-semibold">Costo</th>
                                 <th class="px-6 py-4 font-semibold">Precio</th>
+                                <th class="px-6 py-4 font-semibold">Utilidad</th>
+                                <th class="px-6 py-4 font-semibold">Proveedor</th>
                                 <th class="px-6 py-4 font-semibold">Stock</th>
                                 <th class="px-6 py-4 font-semibold">Estado</th>
                                 <th class="px-6 py-4 font-semibold">Acciones</th>
@@ -74,10 +125,25 @@
                                         <p class="mt-1 text-xs text-slate-500">{{ $product->brand?->name ?: 'Sin marca' }}</p>
                                     </td>
                                     <td class="px-6 py-4">
+                                        <p class="font-semibold text-slate-900">S/ {{ number_format((float) $product->effective_cost, 2) }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">Proveedor: {{ $product->supplier_cost !== null ? 'sí' : 'no' }}</p>
+                                    </td>
+                                    <td class="px-6 py-4">
                                         <p class="font-semibold text-slate-900">S/ {{ number_format($product->current_price, 2) }}</p>
                                         @if ($product->original_price)
                                             <p class="mt-1 text-xs text-slate-400 line-through">S/ {{ number_format($product->original_price, 2) }}</p>
                                         @endif
+                                        <p class="mt-2 inline-flex rounded-full {{ $product->manual_price_override ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-700' }} px-2 py-1 text-[11px] font-semibold">
+                                            {{ $product->manual_price_override ? 'Manual' : 'Automático' }}
+                                        </p>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <p class="font-semibold text-emerald-700">S/ {{ number_format((float) $product->estimated_profit_amount, 2) }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">{{ $product->profit_percentage !== null ? number_format((float) $product->profit_percentage, 2).' %' : 'Sin regla' }}</p>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-600">
+                                        <p>{{ $product->supplier_name ?: 'Sin proveedor' }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">{{ $product->supplier_phone ?: 'Sin teléfono' }}</p>
                                     </td>
                                     <td class="px-6 py-4">
                                         <p class="font-semibold text-slate-900">{{ $product->stock }}</p>

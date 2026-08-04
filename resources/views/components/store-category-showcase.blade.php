@@ -6,6 +6,9 @@
     'bannerCta' => 'Explorar categoría',
     'bannerHref' => null,
     'bannerImage' => null,
+    'bannerAlt' => null,
+    'bannerBackgroundColor' => null,
+    'bannerTextColor' => null,
 ])
 
 @php
@@ -99,25 +102,25 @@
                 </div>
             </div>
 
-            <aside class="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(145deg,_rgba(14,165,233,0.10),_rgba(255,255,255,0.92)_38%,_rgba(226,232,240,0.88)_100%)] p-6 ring-1 ring-slate-200 lg:p-8">
+            <aside class="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(145deg,_rgba(14,165,233,0.10),_rgba(255,255,255,0.92)_38%,_rgba(226,232,240,0.88)_100%)] p-6 ring-1 ring-slate-200 lg:p-8" @if($bannerBackgroundColor) style="background-color: {{ $bannerBackgroundColor }};" @endif>
                 <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(14,165,233,0.18),_transparent_28%),radial-gradient(circle_at_bottom_left,_rgba(2,132,199,0.10),_transparent_26%)]"></div>
 
                 @if ($bannerImageUrl)
                     <div class="absolute inset-0">
-                        <img src="{{ $bannerImageUrl }}" alt="{{ $category }}" class="h-full w-full object-cover">
+                        <img src="{{ $bannerImageUrl }}" alt="{{ $bannerAlt ?: $category }}" class="h-full w-full object-cover">
                     </div>
                     <div class="absolute inset-0 bg-slate-950/35"></div>
                 @endif
 
-                <div class="relative z-10 flex h-full min-h-[320px] flex-col justify-between text-slate-950 {{ $bannerImageUrl ? 'text-white' : '' }}">
+                <div class="relative z-10 flex h-full min-h-[320px] flex-col justify-between text-slate-950 {{ $bannerImageUrl ? 'text-white' : '' }}" @if($bannerTextColor) style="color: {{ $bannerTextColor }};" @endif>
                     <div>
-                        <p class="text-xs font-black uppercase tracking-[0.24em] {{ $bannerImageUrl ? 'text-white/70' : 'text-sky-600' }}">
+                        <p class="text-xs font-black uppercase tracking-[0.24em] {{ $bannerImageUrl ? 'text-white/70' : ($bannerTextColor ? 'opacity-70' : 'text-sky-600') }}">
                             Categoria destacada
                         </p>
                         <h3 class="mt-4 max-w-[14ch] text-3xl font-black leading-tight lg:text-4xl">
-                            {{ $category }}
+                            {{ $bannerTitle }}
                         </h3>
-                        <p class="mt-4 max-w-[28rem] text-sm leading-7 {{ $bannerImageUrl ? 'text-white/85' : 'text-slate-600' }}">
+                        <p class="mt-4 max-w-[28rem] text-sm leading-7 {{ $bannerImageUrl ? 'text-white/85' : ($bannerTextColor ? 'opacity-85' : 'text-slate-600') }}">
                             {{ $bannerText }}
                         </p>
                     </div>

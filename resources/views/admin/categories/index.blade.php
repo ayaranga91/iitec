@@ -38,9 +38,12 @@
                     <table class="min-w-full divide-y divide-stone-200 text-sm">
                         <thead class="bg-stone-50 text-left text-slate-500">
                             <tr>
+                                <th class="px-6 py-4 font-semibold">Icono</th>
                                 <th class="px-6 py-4 font-semibold">Categoria</th>
                                 <th class="px-6 py-4 font-semibold">Padre</th>
                                 <th class="px-6 py-4 font-semibold">Productos</th>
+                                <th class="px-6 py-4 font-semibold">Menu</th>
+                                <th class="px-6 py-4 font-semibold">Home</th>
                                 <th class="px-6 py-4 font-semibold">Orden</th>
                                 <th class="px-6 py-4 font-semibold">Estado</th>
                                 <th class="px-6 py-4 font-semibold">Acciones</th>
@@ -50,12 +53,40 @@
                             @foreach ($categories as $category)
                                 <tr class="align-top">
                                     <td class="px-6 py-4">
+                                        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100" style="color: {{ $category->color ?: '#0f172a' }}">
+                                            @if ($category->icon_svg)
+                                                <span class="flex h-6 w-6 items-center justify-center [&_svg]:h-6 [&_svg]:w-6">{!! $category->icon_svg !!}</span>
+                                            @else
+                                                <svg class="h-5 w-5 text-slate-500" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M5 7.5h14M7.5 12h9m-7 4.5h4" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/>
+                                                    <rect x="3.5" y="4" width="17" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
+                                                </svg>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
                                         <p class="font-semibold text-slate-950">{{ $category->name }}</p>
                                         <p class="mt-1 text-xs text-slate-500">{{ $category->slug }}</p>
+                                        @if ($category->short_description)
+                                            <p class="mt-2 max-w-xs text-xs text-slate-500">{{ $category->short_description }}</p>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 text-slate-600">{{ $category->parent?->name ?: 'Raiz' }}</td>
-                                    <td class="px-6 py-4 text-slate-600">{{ $category->products->count() }}</td>
-                                    <td class="px-6 py-4 text-slate-600">{{ $category->sort_order }}</td>
+                                    <td class="px-6 py-4 text-slate-600">{{ $category->products_count }}</td>
+                                    <td class="px-6 py-4">
+                                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $category->show_in_menu ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-500' }}">
+                                            {{ $category->show_in_menu ? 'Visible' : 'Oculto' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $category->show_in_home ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                            {{ $category->show_in_home ? 'Visible' : 'Oculto' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-600">
+                                        <div>General: {{ $category->sort_order }}</div>
+                                        <div class="mt-1 text-xs text-slate-500">Menu: {{ $category->menu_order }} / Home: {{ $category->home_order }}</div>
+                                    </td>
                                     <td class="px-6 py-4"><x-admin.status-badge :active="$category->is_active" /></td>
                                     <td class="px-6 py-4">
                                         <div class="flex flex-wrap gap-2">

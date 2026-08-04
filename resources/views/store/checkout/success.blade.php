@@ -36,9 +36,19 @@
                             <span>Subtotal</span>
                             <span class="font-semibold text-slate-900">S/ {{ number_format((float) $order->subtotal, 2) }}</span>
                         </div>
+                        @if ((float) $order->discount_total > 0)
+                            <div class="flex items-center justify-between">
+                                <span>Descuento{{ $order->coupon_code ? ' ('.$order->coupon_code.')' : '' }}</span>
+                                <span class="font-semibold text-emerald-700">- S/ {{ number_format((float) $order->discount_total, 2) }}</span>
+                            </div>
+                        @endif
                         <div class="flex items-center justify-between">
                             <span>IGV</span>
                             <span class="font-semibold text-slate-900">S/ {{ number_format((float) $order->tax, 2) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Envio</span>
+                            <span class="font-semibold text-slate-900">S/ {{ number_format((float) $order->shipping, 2) }}</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span>Total</span>
@@ -51,6 +61,13 @@
                         @auth
                             <a href="{{ route('customer.orders.show', $order) }}" class="btn-primary">Ver mi pedido</a>
                         @endauth
+                    </div>
+                    <div class="mt-6 rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                        <p class="font-semibold text-slate-900">{{ $order->shipping_method_name ?: str_replace('_', ' ', $order->delivery_method) }}</p>
+                        <p class="mt-1">{{ $order->shipping_zone_name ?: ($order->delivery_method === 'recojo_tienda' ? 'Recojo sin costo' : 'Zona general') }}</p>
+                        @if ($order->delivery_estimate)
+                            <p class="mt-1">Estimado: {{ $order->delivery_estimate }}</p>
+                        @endif
                     </div>
                 </div>
             </div>

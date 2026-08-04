@@ -3,16 +3,12 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Services\SeoService;
-use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class FavoriteController extends Controller
 {
-    public function index(SeoService $seoService): View
+    public function index(): RedirectResponse
     {
-        return view('customer.favorites.index', [
-            'favorites' => collect(),
-            'seo' => $seoService->forPrivateArea('Favoritos'),
-        ]);
+        return redirect()->route('wishlist.index');
     }
 }

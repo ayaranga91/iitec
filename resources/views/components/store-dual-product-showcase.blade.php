@@ -225,10 +225,10 @@
                 @foreach ($resolvedBanners as $banner)
                     <article class="overflow-hidden rounded-[1.25rem] border border-slate-200 bg-white p-5">
                         <div class="flex gap-4">
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-medium text-slate-400">{{ $banner['eyebrow'] ?? '' }}</p>
-                                <h3 class="mt-3 text-2xl font-black leading-tight text-slate-900">{{ $banner['title'] ?? 'Banner IITEC' }}</h3>
-                                <p class="mt-2 text-sm leading-6 text-slate-600">{{ $banner['text'] ?? '' }}</p>
+                            <div class="min-w-0 flex-1" @if(! empty($banner['text_color'])) style="color: {{ $banner['text_color'] }};" @endif>
+                                <p class="text-xs font-medium text-slate-400 {{ ! empty($banner['text_color']) ? '!text-current opacity-70' : '' }}">{{ $banner['eyebrow'] ?? '' }}</p>
+                                <h3 class="mt-3 text-2xl font-black leading-tight text-slate-900 {{ ! empty($banner['text_color']) ? '!text-current' : '' }}">{{ $banner['title'] ?? 'Banner IITEC' }}</h3>
+                                <p class="mt-2 text-sm leading-6 text-slate-600 {{ ! empty($banner['text_color']) ? '!text-current opacity-85' : '' }}">{{ $banner['text'] ?? '' }}</p>
 
                                 @if (! empty($banner['cta']))
                                     @if (\Illuminate\Support\Str::startsWith($banner['cta'], 'S/'))
@@ -248,7 +248,7 @@
                                             ? $banner['image']
                                             : \Illuminate\Support\Facades\Storage::disk('public')->url($banner['image']);
                                     @endphp
-                                    <img src="{{ $bannerImage }}" alt="{{ $banner['title'] ?? 'Banner' }}" class="max-h-32 w-auto object-contain">
+                                    <img src="{{ $bannerImage }}" alt="{{ $banner['alt_text'] ?? ($banner['title'] ?? 'Banner') }}" class="max-h-32 w-auto object-contain">
                                 @else
                                     <svg class="h-16 w-16 text-slate-300" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="M7 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.5"/>

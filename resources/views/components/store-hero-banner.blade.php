@@ -4,7 +4,27 @@
 
 @php
     $heroSlides = collect($slides)->isNotEmpty()
-        ? collect($slides)->values()->all()
+        ? collect($slides)->map(function ($slide) {
+            if ($slide instanceof \App\Models\Banner) {
+                return [
+                    'badge' => 'Banner IITEC',
+                    'title' => $slide->title,
+                    'subtitle' => $slide->subtitle ?: ($slide->description ?: 'Banner administrable para campanas comerciales.'),
+                    'description' => $slide->description,
+                    'primary_label' => $slide->button_text ?: 'Comprar ahora',
+                    'primary_href' => $slide->button_url ?: route('catalog.index'),
+                    'secondary_label' => 'Ver ofertas',
+                    'secondary_href' => route('offers.index'),
+                    'image' => $slide->image,
+                    'alt_text' => $slide->alt_text ?: $slide->title,
+                    'background_color' => $slide->background_color,
+                    'text_color' => $slide->text_color,
+                    'accent' => 'sky',
+                ];
+            }
+
+            return $slide;
+        })->values()->all()
         : [
             [
                 'badge' => 'Nueva temporada',
@@ -89,7 +109,19 @@
                     'bg-[linear-gradient(120deg,_rgba(8,47,73,0.65)_0%,_rgba(15,23,42,0.35)_35%,_rgba(255,255,255,0)_100%),radial-gradient(circle_at_right_center,_rgba(56,189,248,0.32),_transparent_24%),linear-gradient(135deg,_#dbeafe_0%,_#eff6ff_35%,_#e2e8f0_100%)]' => $slide['accent'] === 'sky',
                     'bg-[linear-gradient(120deg,_rgba(15,23,42,0.72)_0%,_rgba(30,41,59,0.45)_35%,_rgba(255,255,255,0)_100%),radial-gradient(circle_at_right_center,_rgba(148,163,184,0.28),_transparent_25%),linear-gradient(135deg,_#e2e8f0_0%,_#f8fafc_38%,_#cbd5e1_100%)]' => $slide['accent'] === 'slate',
                     'bg-[linear-gradient(120deg,_rgba(124,45,18,0.66)_0%,_rgba(15,23,42,0.35)_35%,_rgba(255,255,255,0)_100%),radial-gradient(circle_at_right_center,_rgba(251,146,60,0.25),_transparent_24%),linear-gradient(135deg,_#ffedd5_0%,_#fff7ed_35%,_#fed7aa_100%)]' => $slide['accent'] === 'orange',
-                ])></div>
+                ]) @if(! empty($slide['background_color'])) style="background-color: {{ $slide['background_color'] }};" @endif></div>
+
+                @if (! empty($slide['image']))
+                    @php
+                        $slideImage = \Illuminate\Support\Str::startsWith($slide['image'], ['http://', 'https://', '/storage/'])
+                            ? $slide['image']
+                            : \Illuminate\Support\Facades\Storage::disk('public')->url($slide['image']);
+                    @endphp
+                    <div class="absolute inset-0">
+                        <img src="{{ $slideImage }}" alt="{{ $slide['alt_text'] ?? $slide['title'] }}" class="h-full w-full object-cover">
+                    </div>
+                    <div class="absolute inset-0 bg-slate-950/35"></div>
+                @endif
 
                 <div class="absolute inset-y-0 right-0 hidden w-[48%] items-center justify-center lg:flex">
                     <div class="relative flex h-full w-full items-center justify-center overflow-hidden">
@@ -104,7 +136,7 @@
                     </div>
                 </div>
 
-                <div class="relative z-10 flex min-h-[420px] w-full max-w-[720px] flex-col justify-center px-5 py-10 text-white sm:px-8 lg:min-h-[450px] lg:px-14 lg:py-12 xl:px-20">
+                <div class="relative z-10 flex min-h-[420px] w-full max-w-[720px] flex-col justify-center px-5 py-10 text-white sm:px-8 lg:min-h-[450px] lg:px-14 lg:py-12 xl:px-20" @if(! empty($slide['text_color'])) style="color: {{ $slide['text_color'] }};" @endif>
                     <span class="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.24em] backdrop-blur">
                         <span class="inline-flex h-2 w-2 rounded-full bg-orange-400"></span>
                         {{ $slide['badge'] }}
@@ -113,10 +145,10 @@
                     <h1 class="mt-5 max-w-[14ch] text-4xl font-black leading-tight tracking-tight lg:text-5xl">
                         {{ $slide['title'] }}
                     </h1>
-                    <p class="mt-4 max-w-[38rem] text-base font-medium leading-7 text-white/90 sm:text-lg lg:text-[1.12rem]">
+                    <p class="mt-4 max-w-[38rem] text-base font-medium leading-7 {{ empty($slide['text_color']) ? 'text-white/90' : 'opacity-90' }} sm:text-lg lg:text-[1.12rem]">
                         {{ $slide['subtitle'] }}
                     </p>
-                    <p class="mt-3 max-w-[30rem] text-sm leading-7 text-white/80 sm:text-base">
+                    <p class="mt-3 max-w-[30rem] text-sm leading-7 {{ empty($slide['text_color']) ? 'text-white/80' : 'opacity-80' }} sm:text-base">
                         {{ $slide['description'] }}
                     </p>
 

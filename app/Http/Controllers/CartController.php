@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CartStoreRequest;
 use App\Http\Requests\CartUpdateRequest;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -20,14 +21,20 @@ class CartController extends Controller
         ]);
     }
 
-    public function store(Request $request, Product $product, CartService $cartService): RedirectResponse
+    public function store(CartStoreRequest $request, Product $product, CartService $cartService): RedirectResponse
     {
         $quantity = max(1, (int) $request->integer('quantity', 1));
+        $variantId = $request->validated('variant_id');
+        $redirectTo = $request->validated('redirect_to') ?: 'cart';
 
         try {
-            $cartService->add($product, $quantity);
+            $cartService->add($product, $quantity, $variantId ? (int) $variantId : null);
         } catch (ValidationException $exception) {
             return back()->with('error', collect($exception->errors())->flatten()->first());
+        }
+
+        if ($redirectTo === 'checkout') {
+            return redirect()->route('checkout.index')->with('status', 'Producto agregado al carrito. Continúa con tu compra.');
         }
 
         return redirect()->route('cart.index')->with('status', 'Producto agregado al carrito.');

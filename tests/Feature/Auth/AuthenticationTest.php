@@ -24,10 +24,11 @@ class AuthenticationTest extends TestCase
         $response = $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
+            'intended' => route('checkout.index'),
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('checkout.index'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
@@ -42,7 +43,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_users_can_logout(): void
+    public function test_users_can_logout_via_post(): void
     {
         $user = User::factory()->create();
 

@@ -7,6 +7,7 @@ use App\Models\BlogCategory;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductTag;
 use App\Models\SeoPage;
 
 class SeoService
@@ -28,7 +29,9 @@ class SeoService
     {
         return $this->make(
             title: $category->meta_title ?: $category->name.' | '.config('app.name'),
-            description: $category->meta_description ?: ($category->description ?: 'Explora nuestra categoria '.$category->name.'.'),
+            description: $category->meta_description ?: ($category->short_description ?: ($category->description ?: 'Explora nuestra categoria '.$category->name.'.')),
+            canonical: $category->canonical_url ?: route('categories.show', $category),
+            image: $category->og_image ? asset('storage/'.$category->og_image) : ($category->banner ? asset('storage/'.$category->banner) : null),
             breadcrumbs: [
                 ['label' => 'Inicio', 'url' => route('home')],
                 ['label' => 'Catalogo', 'url' => route('catalog.index')],
@@ -48,6 +51,21 @@ class SeoService
                 ['label' => 'Catalogo', 'url' => route('catalog.index')],
                 ['label' => $product->category?->name ?? 'Categoria', 'url' => $product->category ? route('categories.show', $product->category) : route('catalog.index')],
                 ['label' => $product->name, 'url' => route('products.show', $product)],
+            ]
+        );
+    }
+
+    public function forProductTag(ProductTag $tag): array
+    {
+        return $this->make(
+            title: $tag->meta_title ?: $tag->name.' | '.config('app.name'),
+            description: $tag->meta_description ?: ($tag->description ?: 'Explora productos asociados a la etiqueta '.$tag->name.'.'),
+            canonical: $tag->canonical_url ?: route('tags.show', $tag),
+            image: $tag->og_image ? asset('storage/'.$tag->og_image) : null,
+            breadcrumbs: [
+                ['label' => 'Inicio', 'url' => route('home')],
+                ['label' => 'Catalogo', 'url' => route('catalog.index')],
+                ['label' => $tag->name, 'url' => route('tags.show', $tag)],
             ]
         );
     }
@@ -79,8 +97,10 @@ class SeoService
     public function forBrand(Brand $brand): array
     {
         return $this->make(
-            title: $brand->name.' | '.config('app.name'),
-            description: 'Explora productos y contenido relacionado con la marca '.$brand->name.'.',
+            title: $brand->meta_title ?: $brand->name.' | '.config('app.name'),
+            description: $brand->meta_description ?: ($brand->short_description ?: ($brand->description ?: 'Explora productos y contenido relacionado con la marca '.$brand->name.'.')),
+            canonical: $brand->canonical_url ?: route('brands.show', $brand),
+            image: $brand->og_image ? asset('storage/'.$brand->og_image) : ($brand->banner ? asset('storage/'.$brand->banner) : ($brand->logo ? asset('storage/'.$brand->logo) : null)),
             breadcrumbs: [
                 ['label' => 'Inicio', 'url' => route('home')],
                 ['label' => 'Marcas', 'url' => route('brands.index')],

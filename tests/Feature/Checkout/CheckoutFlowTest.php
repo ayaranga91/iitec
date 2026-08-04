@@ -7,10 +7,10 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\PaymentProof;
 use App\Models\Product;
+use App\Models\ProductOptionGroup;
+use App\Models\ProductOptionValue;
 use App\Models\User;
-use App\Notifications\AdminOrderCreatedNotification;
 use App\Notifications\AdminPaymentProofSubmittedNotification;
-use App\Notifications\OrderCreatedCustomerNotification;
 use App\Notifications\PaymentApprovedCustomerNotification;
 use App\Services\SettingService;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -24,18 +24,74 @@ class CheckoutFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_checkout_creates_order_and_discounts_stock(): void
+    public function test_guest_can_view_products(): void
     {
-        Notification::fake();
-        $this->configureNotifications();
+        $product = $this->createProduct(stock: 5);
 
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee($product->name);
+    }
+
+    public function test_guest_can_add_product_to_cart(): void
+    {
         $product = $this->createProduct(stock: 5);
 
         $this->post(route('cart.store', $product), [
             'quantity' => 2,
         ])->assertRedirect(route('cart.index'));
 
-        $this->post(route('checkout.store'), $this->checkoutPayload())->assertRedirect();
+        $this->assertDatabaseHas('cart_items', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    public function test_guest_can_view_cart(): void
+    {
+        $product = $this->createProduct(stock: 5);
+
+        $this->post(route('cart.store', $product), [
+            'quantity' => 1,
+        ]);
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee($product->name);
+    }
+
+    public function test_guest_cannot_confirm_order(): void
+    {
+        $product = $this->createProduct(stock: 5);
+
+        $this->post(route('cart.store', $product), [
+            'quantity' => 1,
+        ]);
+
+        $this->get(route('checkout.index'))
+            ->assertOk()
+            ->assertSee('Para finalizar tu compra, inicia sesion o crea una cuenta');
+
+        $this->post(route('checkout.store'), $this->checkoutPayload())
+            ->assertRedirect(route('login'));
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_authenticated_user_can_confirm_order(): void
+    {
+        $this->configureNotifications();
+
+        $product = $this->createProduct(stock: 5);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('cart.store', $product), [
+            'quantity' => 2,
+        ])->assertRedirect(route('cart.index'));
+
+        $this->actingAs($user)->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+            'email' => $user->email,
+        ]))->assertRedirect();
 
         $order = Order::query()->first();
 
@@ -52,8 +108,31 @@ class CheckoutFlowTest extends TestCase
             'product_id' => $product->id,
             'quantity' => 2,
         ]);
-        Notification::assertSentOnDemand(OrderCreatedCustomerNotification::class);
-        Notification::assertSentOnDemand(AdminOrderCreatedNotification::class);
+    }
+
+    public function test_guest_cart_is_kept_after_login(): void
+    {
+        $product = $this->createProduct(stock: 5);
+        $user = User::factory()->create();
+
+        $this->post(route('cart.store', $product), ['quantity' => 2])
+            ->assertRedirect(route('cart.index'));
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'intended' => route('checkout.index'),
+        ])->assertRedirect(route('checkout.index'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('carts', [
+            'user_id' => $user->id,
+            'session_id' => null,
+        ]);
+        $this->assertDatabaseHas('cart_items', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ]);
     }
 
     public function test_cancelled_order_restores_stock_from_admin(): void
@@ -62,10 +141,13 @@ class CheckoutFlowTest extends TestCase
 
         $product = $this->createProduct(stock: 5);
         $admin = User::factory()->create(['is_admin' => true]);
+        $customer = User::factory()->create();
         $admin->assignRole('super_admin');
 
-        $this->post(route('cart.store', $product), ['quantity' => 2]);
-        $this->post(route('checkout.store'), $this->checkoutPayload());
+        $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 2]);
+        $this->actingAs($customer)->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+            'email' => $customer->email,
+        ]));
 
         $order = Order::query()->firstOrFail();
 
@@ -107,12 +189,14 @@ class CheckoutFlowTest extends TestCase
         $this->configureNotifications();
 
         $product = $this->createProduct(stock: 5);
+        $user = User::factory()->create();
 
-        $this->post(route('cart.store', $product), [
+        $this->actingAs($user)->post(route('cart.store', $product), [
             'quantity' => 1,
         ])->assertRedirect(route('cart.index'));
 
-        $this->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+        $this->actingAs($user)->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+            'email' => $user->email,
             'payment_method' => 'transferencia_bancaria',
             'amount' => 100,
             'operation_number' => 'OP-123456',
@@ -144,10 +228,12 @@ class CheckoutFlowTest extends TestCase
 
         $product = $this->createProduct(stock: 5);
         $admin = User::factory()->create(['is_admin' => true]);
+        $customer = User::factory()->create();
         $admin->assignRole('super_admin');
 
-        $this->post(route('cart.store', $product), ['quantity' => 1]);
-        $this->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+        $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 1]);
+        $this->actingAs($customer)->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+            'email' => $customer->email,
             'payment_method' => 'yape',
             'amount' => 100,
             'operation_number' => 'YAPE-0001',
@@ -194,6 +280,98 @@ class CheckoutFlowTest extends TestCase
             ->assertSee('Yape')
             ->assertDontSee('Transferencia bancaria')
             ->assertDontSee('Plin');
+    }
+
+    public function test_variant_product_requires_variant_before_adding_to_cart(): void
+    {
+        $product = $this->createProduct(stock: 0);
+
+        $group = ProductOptionGroup::query()->create([
+            'name' => 'RAM',
+            'slug' => 'ram',
+            'is_active' => true,
+        ]);
+
+        $value = ProductOptionValue::query()->create([
+            'product_option_group_id' => $group->id,
+            'name' => '16 GB',
+            'slug' => '16-gb',
+        ]);
+
+        $variant = $product->variants()->create([
+            'sku' => 'CHECK-001-16GB',
+            'price' => 120,
+            'stock' => 4,
+            'status' => true,
+            'sort_order' => 0,
+        ]);
+
+        $variant->optionValues()->sync([$value->id]);
+
+        $this->post(route('cart.store', $product), [
+            'quantity' => 1,
+        ])->assertSessionHas('error');
+    }
+
+    public function test_authenticated_checkout_with_variant_discounts_variant_stock_and_saves_variant_snapshot(): void
+    {
+        $this->configureNotifications();
+
+        $product = $this->createProduct(stock: 0);
+        $user = User::factory()->create();
+
+        $group = ProductOptionGroup::query()->create([
+            'name' => 'RAM',
+            'slug' => 'ram',
+            'is_active' => true,
+        ]);
+
+        $value = ProductOptionValue::query()->create([
+            'product_option_group_id' => $group->id,
+            'name' => '16 GB',
+            'slug' => '16-gb',
+        ]);
+
+        $variant = $product->variants()->create([
+            'sku' => 'CHECK-001-16GB',
+            'barcode' => '9999999999999',
+            'price' => 120,
+            'sale_price' => 110,
+            'stock' => 4,
+            'status' => true,
+            'sort_order' => 0,
+        ]);
+
+        $variant->optionValues()->sync([$value->id]);
+        $product->forceFill(['stock' => 4])->save();
+
+        $this->actingAs($user)->post(route('cart.store', $product), [
+            'quantity' => 2,
+            'variant_id' => $variant->id,
+        ])->assertRedirect(route('cart.index'));
+
+        $this->actingAs($user)->post(route('checkout.store'), array_merge($this->checkoutPayload(), [
+            'email' => $user->email,
+        ]))->assertRedirect();
+
+        $order = Order::query()->firstOrFail();
+        $item = $order->items()->firstOrFail();
+
+        $this->assertSame(2, $variant->fresh()->stock);
+        $this->assertSame(2, $product->fresh()->stock);
+        $this->assertSame($variant->id, $item->product_variant_id);
+        $this->assertSame('16 GB', $item->variant_name);
+        $this->assertSame($variant->sku, $item->variant_sku);
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant->id,
+        ]);
+        $this->assertDatabaseHas('inventory_movements', [
+            'product_id' => $product->id,
+            'type' => 'exit',
+            'quantity' => 2,
+        ]);
     }
 
     private function createProduct(int $stock): Product

@@ -37,12 +37,9 @@
                 @foreach ($items as $item)
                     @php
                         $product = $item->product;
-                        $imagePath = $product?->main_image ?: $product?->images?->first()?->path;
-                        $imageUrl = $imagePath
-                            ? (\Illuminate\Support\Str::startsWith($imagePath, ['http://', 'https://', '/storage/'])
-                                ? $imagePath
-                                : \Illuminate\Support\Facades\Storage::disk('public')->url($imagePath))
-                            : null;
+                        $imageUrl = \App\Models\Product::resolveMediaUrl($item->image, ['products', 'products/variants'])
+                            ?: $product?->main_image_url
+                            ?: $product?->images?->first()?->url;
                     @endphp
 
                     <div class="flex gap-3 py-4 first:pt-0 last:pb-0 {{ $loop->last ? '' : 'border-b border-slate-100' }}">
@@ -61,10 +58,13 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <a href="{{ $product ? route('products.show', $product) : route('cart.index') }}" class="line-clamp-2 text-sm font-semibold leading-5 text-slate-900 transition hover:text-sky-600">
-                                        {{ $product?->name ?? 'Producto no disponible' }}
+                                        {{ $item->product_name ?: ($product?->name ?? 'Producto no disponible') }}
                                     </a>
-                                    @if (! empty($product?->sku))
-                                        <p class="mt-1 text-xs text-slate-400">SKU: {{ $product->sku }}</p>
+                                    @if (! empty($item->variant_name))
+                                        <p class="mt-1 text-xs text-slate-400">Variante: {{ $item->variant_name }}</p>
+                                    @endif
+                                    @if (! empty($item->variant_sku ?: $product?->sku))
+                                        <p class="mt-1 text-xs text-slate-400">SKU: {{ $item->variant_sku ?: $product?->sku }}</p>
                                     @endif
                                     <p class="mt-1 text-sm text-slate-500">
                                         {{ $item->quantity }} x S/ {{ number_format((float) $item->unit_price, 2) }}

@@ -17,6 +17,8 @@ class RolesAndPermissionsSeeder extends Seeder
         $permissions = collect([
             'gestionar productos',
             'gestionar categorias',
+            'gestionar etiquetas',
+            'gestionar atributos',
             'gestionar marcas',
             'gestionar inventario',
             'gestionar pedidos',
@@ -44,6 +46,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'ver reportes',
         ]);
         Role::findOrCreate('marketing', 'web')->syncPermissions([
+            'gestionar etiquetas',
             'gestionar seo',
             'gestionar blog',
             'gestionar banners',

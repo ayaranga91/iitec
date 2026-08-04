@@ -29,20 +29,27 @@ class BrandController extends Controller
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('is_active', $request->string('status') === 'active');
             })
+            ->when($request->filled('visibility'), function ($query) use ($request) {
+                match ((string) $request->string('visibility')) {
+                    'home' => $query->where('show_in_home', true),
+                    'menu' => $query->where('show_in_menu', true),
+                    default => null,
+                };
+            })
             ->ordered()
             ->paginate(12)
             ->withQueryString();
 
         return view('admin.brands.index', [
             'brands' => $brands,
-            'filters' => $request->only(['q', 'status']),
+            'filters' => $request->only(['q', 'status', 'visibility']),
         ]);
     }
 
     public function create(): View
     {
         return view('admin.brands.create', [
-            'brand' => new Brand(['is_active' => true]),
+            'brand' => new Brand(['is_active' => true, 'show_in_home' => false, 'show_in_menu' => false, 'home_order' => 0]),
         ]);
     }
 
@@ -86,6 +93,7 @@ class BrandController extends Controller
         }
 
         $this->deleteIfExists($brand->logo);
+        $this->deleteIfExists($brand->banner);
         $this->deleteIfExists($brand->og_image);
         $brand->delete();
 
@@ -110,6 +118,13 @@ class BrandController extends Controller
             $data['logo'] = $request->file('logo')->store('brands', 'public');
         } else {
             unset($data['logo']);
+        }
+
+        if ($request->hasFile('banner')) {
+            $this->deleteIfExists($brand?->banner);
+            $data['banner'] = $request->file('banner')->store('brands/banners', 'public');
+        } else {
+            unset($data['banner']);
         }
 
         if ($request->hasFile('og_image')) {

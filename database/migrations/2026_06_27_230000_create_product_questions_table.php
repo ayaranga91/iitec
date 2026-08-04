@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('product_questions', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('customer_name')->nullable();
+            $table->string('customer_email')->nullable();
+            $table->text('question');
+            $table->text('answer')->nullable();
+            $table->string('status', 20)->default('pending');
+            $table->foreignId('answered_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('answered_at')->nullable();
+            $table->text('admin_note')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('product_questions');
+    }
+};
